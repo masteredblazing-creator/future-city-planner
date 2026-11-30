@@ -1,0 +1,71 @@
+name: Deploy Future City to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Read Pages site configuration
+        id: pages
+        uses: actions/configure-pages@v5
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx --no-install playwright-core install --with-deps chromium webkit
+      - name: Run existing browser regressions
+        env:
+          FUTURE_CITY_TEST_FILE: dist/prototype-a.html
+        run: |
+          npm run build
+          npm run build:visual
+          npm run build:d3
+          npm run build:d32
+          npm run test:e2e
+          npm run test:visual
+          npm run test:d3
+          npm run test:d32
+      - name: Build and test the Pages artifact
+        env:
+          CONFIGURED_BASE: ${{ steps.pages.outputs.base_path }}
+          FUTURE_CITY_WEBKIT: '1'
+        run: |
+          export PAGES_BASE_PATH="${CONFIGURED_BASE%/}/"
+          npm run build:pages
+          npm run test:pages
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/pages
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: publish
+        uses: actions/deploy-pages@v4
