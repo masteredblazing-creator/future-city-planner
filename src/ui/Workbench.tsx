@@ -1,3 +1,5 @@
+import { isPreview } from '../persistence/browser.ts';
+import { InspectorSwitch, ModelBadge, Skyline } from './Glass.tsx';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { type Session, type SessionState, type Tool } from '../application/session.ts';
 import { BUILDINGS } from '../content/buildings.ts';
@@ -135,7 +137,7 @@ function Inspector({ state, session }: { state: SessionState; session: Session }
     const { width, height, direction, access, entrance, landUse } = buildingFootprint(building);
     const connected = state.index.network.get(key(access))?.kind === 'road';
     return <>
-      <div className={`inspector-symbol ${building.kind}`}><Icon name={tools.find((t) => t.id === building.kind)!.icon} size={28} /></div>
+      <ModelBadge kind={building.kind} facing={building.facing} expanded={building.expanded} />
       <h3>{definition.name}</h3>
       <p className="coordinate">地块 {building.anchor.x}, {building.anchor.y}</p>
       <h4>建筑参数</h4>
@@ -214,7 +216,7 @@ function Inspector({ state, session }: { state: SessionState; session: Session }
     const definition = kind && BUILDINGS[kind];
     const footprint = kind && state.city.spatial ? geometry(kind,{x:0,y:0},state.facing,hasExpandedLot(kind) ? true : undefined) : undefined;
     return <>
-      <div className={`inspector-symbol ${state.tool}`}><Icon name={active.icon} size={28} /></div>
+      {kind ? <ModelBadge kind={kind} facing={state.facing} expanded={!!footprint} /> : <div className={`inspector-symbol ${state.tool}`}><Icon name={active.icon} size={28} /></div>}
       <h3>{active.name}</h3>
       {definition ? <>
         <dl>
@@ -235,7 +237,7 @@ function Inspector({ state, session }: { state: SessionState; session: Session }
     <div className="inspector-symbol"><Icon name="select" size={28} /></div>
     <h3>选择一个地块</h3>
     <p className="detail-copy">点击地图上的建筑、道路或地形，查看占地、用途与接路情况。</p>
-    <h4>场地概况</h4>
+    <details><summary>场地概况与河岸保护</summary>
     <dl>
       <div><dt>规划网格</dt><dd>{state.index.world.size} × {state.index.world.size}</dd></div>
       <div><dt>河岸缓冲带</dt><dd>禁止普通建设</dd></div>
@@ -243,7 +245,7 @@ function Inspector({ state, session }: { state: SessionState; session: Session }
     <div className="planning-note">
       <Icon name="river" size={19} />
       <div><h4>为什么要留出河岸？</h4><p>河岸缓冲带为雨水径流留出渗透空间，也为沿河动植物保留栖息地。</p></div>
-    </div>
+    </div></details>
   </div>;
 }
 
@@ -325,11 +327,19 @@ export function Workbench({ session, switchMode, artTrial }: {
     : state.tool === 'demolish' ? '点击待拆除的建筑或道路'
     : '点击建造 · R 旋转预览';
   const toolStatus = state.tool === 'bridge' && feedback.tone === 'valid' ? toolHint : state.notice || toolHint;
-  return <div className="workbench" ref={frame}>
+  return <div className="workbench" ref={frame} onPointerMove={(event) => {
+    if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
+    const button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    const bounds = button.getBoundingClientRect();
+    button.style.setProperty('--shine-x', (event.clientX - bounds.left) + 'px');
+    button.style.setProperty('--shine-y', (event.clientY - bounds.top) + 'px');
+  }}>
+    <Skyline />
     <header className="topbar">
       <div className="brand">
         <span className="brand-mark"><Icon name="logo" size={26} /></span>
-        <div><p>城市规划师</p><h1>未来之城</h1></div>
+        <div><p>{isPreview ? '开发试玩' : '城市规划师'}</p><h1>未来之城</h1></div>
       </div>
       <nav className="mode-switch" aria-label="游戏模式">
         {artTrial ? <button type="button" aria-pressed="true" onClick={() => scene.current?.visitDistrict(D3_REGION.center)}>{state.city.spatial ? 'D3.2 空间规划试验' : 'D3 市心滨河测试区'}</button> : <>
@@ -366,7 +376,8 @@ export function Workbench({ session, switchMode, artTrial }: {
               return <button key={id} type="button"
                 className={`tool ${tool.id} ${active.id === id ? 'active' : ''}`}
                 aria-pressed={active.id === id} title={tool.name} data-testid={`tool-${tool.id}`} onClick={() => choose(tool.id)}>
-                <span className="tool-icon"><Icon name={tool.icon} size={18} /></span>
+                {id in BUILDINGS ? <ModelBadge kind={id as keyof typeof BUILDINGS} expanded={!!state.city.spatial} />
+                  : <span className="tool-icon"><Icon name={tool.icon} size={18} /></span>}
                 <span>{modeLabels[id] ?? tool.name}</span>
                 {tool.cost !== undefined && <small>{tool.cost}<span> 点</span></small>}
               </button>;
@@ -414,10 +425,7 @@ export function Workbench({ session, switchMode, artTrial }: {
         <div className="panel-heading"><Icon name="info" size={17}/><h2>地块信息</h2>
           <button className="icon-button drawer-close" aria-label="关闭地块信息" onClick={() => setDrawer(null)}><Icon name="close" size={16}/></button>
         </div>
-        <div className="panel-tabs" aria-label="右侧面板">
-          <button type="button" aria-pressed={!analysis} onClick={() => setAnalysis(false)}>地块详情</button>
-          <button type="button" aria-pressed={analysis} onClick={() => setAnalysis(true)}>城市分析</button>
-        </div>
+        <InspectorSwitch analysis={analysis} change={setAnalysis} />
         <div className="inspector-content" key={state.selection ? key(state.selection) : active.id}>
           {showStudy && <StudyPanel state={state} layer={layer} change={toggleLayer} />}
           {analysis ? <>{state.city.spatial && <LandUsePanel state={state} />}<CityPanel state={state} report={() => setReview('evaluation')} submit={() => {
@@ -449,7 +457,7 @@ export function Workbench({ session, switchMode, artTrial }: {
           session.advanceDay();
           setReview('round');
           setAnalysis(true);
-        }}>运行一天</button>
+        }}><svg aria-hidden="true" width="11" height="12" viewBox="0 0 11 12"><path fill="currentColor" d="M1 1Q1 0 2 .5L10 5.2Q11 6 10 6.8L2 11.5Q1 12 1 11Z"/></svg>运行一天</button>
         {state.city.previousResidents && <button type="button" className="secondary-action last-round" onClick={() => setReview('round')}>回合报告</button>}
         <button type="button" className="secondary-action" onClick={() => setReview('restart')}>重开<span className="restart-suffix">{free ? '规划' : '首关'}</span></button>
       </div>

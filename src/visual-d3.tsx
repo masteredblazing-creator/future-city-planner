@@ -4,6 +4,7 @@ import { D3_SAVE_KEY } from './rendering/isometric/assets.ts';
 import architecture from './visual-d2/architecture-d2.webp?inline';
 import { Workbench } from './ui/Workbench.tsx';
 import './styles.css';
+import './glass.css';
 
 function browserStorage() {
   try { return window.localStorage; } catch { return undefined; }

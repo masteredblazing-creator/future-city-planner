@@ -3,11 +3,10 @@ import { useState } from 'react';
 import { createSession } from './application/session.ts';
 import { Workbench } from './ui/Workbench.tsx';
 import './styles.css';
+import './glass.css';
 import type { Mode } from './content/worlds.ts';
 
-function browserStorage() {
-  try { return window.localStorage; } catch { return undefined; }
-}
+import { browserStorage } from './persistence/browser.ts';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing React root');

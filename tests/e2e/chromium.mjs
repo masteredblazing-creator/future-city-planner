@@ -133,7 +133,8 @@ try {
   await page.getByRole('button', { name: '撤销' }).click();
   await assertBanks(true);
   await budget(66);
-  await page.evaluate(() => localStorage.removeItem('future-city:riverbanks'));
+  const challengeKey = process.env.PAGES_BASE_PATH?.endsWith('/preview/') ? 'preview:future-city:riverbanks' : 'future-city:riverbanks';
+  await page.evaluate(key => localStorage.removeItem(key), challengeKey);
   await page.reload();
   await map.locator('canvas').waitFor();
   await budget(100);
@@ -190,7 +191,7 @@ try {
   point = await fit();
   await inspect(17, 4, '联排住宅');
   await inspect(15, 9, '道路端头');
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('future-city:riverbanks')));
+  const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), challengeKey);
   assert.equal(saved.schemaVersion, 3);
   assert.equal(saved.scenarioId, 'two-riverbank-communities');
   if (screenshots) {

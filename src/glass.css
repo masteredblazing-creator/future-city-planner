@@ -1,0 +1,240 @@
+/* Shared optical surfaces for the planning desk and its dialogs. */
+:root {
+  color-scheme: light;
+  --ink: #10334d;
+  --muted: #426077;
+  --accent: #0065bd;
+  --accent-bg: #d0eaff;
+  --danger: #b22c39;
+  --warning: #90510b;
+  --surface: #ffffff78;
+  --line: #37648624;
+  --panel: #edf9ffde;
+  --rim: inset 0 1px 1px #fff, inset 0 -1px 1px #ffffffaa, inset 1px 0 2px #ffffffbb;
+  --lift: 0 2px 4px #1455740c,0 12px 32px #1455741c;
+  --blue: linear-gradient(165deg,#46b6ff 0%,#0a89fa 44%,#0665df 100%);
+  --spring: cubic-bezier(.23,1.48,.4,1);
+  color: var(--ink);
+  background: #afdffc;
+  font-family: -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei UI",sans-serif;
+}
+.workbench {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 24% 0%,#ffffff8a,transparent 50%),
+    linear-gradient(168deg,#62b5f3,#a3dcff 27%,#e1f6ff 52%,#bce4f7 75%,#7fc4ed);
+}
+.skyline { position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none }
+.map-stage { background:none; border:0; box-shadow:none; border-radius:0 }
+.map-stage::before { background:none }
+.map-canvas canvas { filter:drop-shadow(0 19px 14px #10465940) saturate(1.16) }
+.topbar,.panel,.bottom-bar,.city-review,.map-title,.orientation,.legend,.map-feedback,.bank-status,.school-layer-toggle,.school-layer-key,.district-select {
+  border:1px solid #ffffffba;
+  background:linear-gradient(125deg,#ffffff9e,#f3faff61 65%,#ffffff97);
+  box-shadow:var(--rim),var(--lift);
+  -webkit-backdrop-filter:blur(23px) saturate(155%);
+  backdrop-filter:blur(23px) saturate(155%);
+  border-radius:26px;
+  color:var(--ink);
+}
+.topbar,.bottom-bar { margin:12px 16px; padding:9px 14px; min-height:0 }
+.bottom-bar { padding:8px 10px; border-radius:32px }
+.brand p { color:#356884; font-weight:600; letter-spacing:.22em }
+.brand h1 { font-size:23px; letter-spacing:.04em }
+.brand-mark,.tool.active,.primary-action,.primary-action:hover:not(:disabled),.school-layer-toggle[aria-pressed=true] {
+  background:var(--blue); color:white; border-color:#e2f6ffbb;
+  box-shadow:inset 0 1px 2px #fff9,inset 0 -2px 3px #003e9340,0 4px 10px #077cee40;
+}
+.brand-mark { border-radius:16px; width:46px; height:46px }
+.brand-mark svg { stroke-width:2; fill:#fff4 }
+.resources { gap:0; display:flex }
+.resource,.resource.budget { padding:3px clamp(8px,1.35vw,22px); background:none; border:0; border-radius:0 }
+.resource + .resource { border-left:1px solid var(--line) }
+.resource-icon,.study-rows svg,.map-icon,.tool-icon,.inspector-symbol {
+  color:#076dcb; background:#c3e5ff; border:0; border-radius:50%;
+  padding:7px; width:34px; height:34px; place-items:center;
+}
+.budget .resource-icon { color:#a55800; background:#ffe7ae }
+.resource:last-child .resource-icon { color:#7542c4; background:#e7ddff }
+.budget strong,.view-controls output,.toolbar-button,.icon-button { color:var(--ink) }
+.save-pill { color:#315269; background:#ffffff60; border-color:#fff9 }
+.dot { background:#13b982; box-shadow:0 0 0 3px #13b9821f }
+.panel { scrollbar-color:#38709345 transparent }
+.panel-heading { min-height:46px; padding-inline:16px; background:#e8f6ff99; color:#137cd4 }
+.panel-heading h2 { font-size:15px }
+.tool-group { padding-top:11px }
+.tool-group h3 { margin:0 0 6px 4px; letter-spacing:.04em }
+.tool,.toolbar-button,.icon-button,.secondary-action,.inspector-actions button,.bridge-candidate button {
+  border-radius:16px; border:1px solid #ffffffa6; box-shadow:0 2px 4px #1b537110,inset 0 1px 1px #fffb;
+  background:#ffffff70;
+}
+.tool { grid-template-columns:40px 1fr auto; gap:5px; padding:4px 7px; min-height:50px }
+.tool-icon { justify-self:center; padding:0 }
+.mode-tools .tool-icon { color:inherit }
+.tool.bridge .tool-icon { color:#394f97; background:#dae4ff }
+.tool.road .tool-icon { color:#344d65; background:#cee1ee }
+.tool.demolish { color:var(--danger) }
+.tool.demolish.active { color:white; background:linear-gradient(#ff7778,#da384d); border-color:#ffeff0 }
+.tool small { background:#d7e8f7ac; color:#345370; padding:4px; border-radius:8px }
+.tool.active small { background:#ffffff36; color:white }
+.tool:hover:not(.active),.secondary-action:hover:not(:disabled),.bridge-candidate button:hover:not(:disabled) { background:#ffffffbd; border-color:white }
+.model-window { display:grid; place-items:center; position:relative; pointer-events:none }
+.model-frame { display:block; width:100%; background-repeat:no-repeat; filter:drop-shadow(0 3px 2px #133a5e33) }
+.tool .model-window { width:40px; height:40px }
+.tool .model-frame { width:155%; position:absolute; top:-12%; transition:scale .32s var(--spring) }
+.inspector-content > .model-window {
+  background:radial-gradient(ellipse at 50% 80%,#fff,#ffffff50 45%,transparent 72%);
+  margin-bottom:10px; height:145px; overflow:hidden;
+}
+.inspector-content .model-frame { width:196px; position:absolute; top:-19px; animation:pop .36s var(--spring) }
+.inspector-symbol { width:46px; height:46px }
+.panel-tabs,.mode-switch { background:#3462891a; box-shadow:inset 0 1px 3px #1544731f,0 1px #fff9; border:0; border-radius:30px }
+.mode-switch button,.mode-switch a,.panel-tabs button { font-weight:600; border-radius:22px; color:#385973; display:grid; place-items:center }
+.mode-switch button,.mode-switch a { padding:10px 14px; font-size:13px }
+.mode-switch button[aria-pressed=true],.panel-tabs button[aria-pressed=true] {
+  color:var(--accent); background:linear-gradient(#fff,#ffffffb8); border-color:#fff; box-shadow:0 2px 6px #14476d24,var(--rim);
+}
+.panel-tabs { position:relative; isolation:isolate }
+.panel-tabs::before {
+  content:""; position:absolute; inset:3px auto 3px 3px; width:calc(50% - 5px); z-index:-1;
+  background:linear-gradient(#fff,#ffffffb8); box-shadow:0 2px 6px #14476d24,var(--rim);
+  border-radius:24px; transition:translate .38s var(--spring);
+}
+.panel-tabs:has(button:last-child[aria-pressed=true])::before { translate:calc(100% + 4px) }
+.panel-tabs button[aria-pressed=true] { background:none; box-shadow:none; border-color:transparent }
+.inspector dl,.study-rows,.planning-note,.bridge-candidate,.review-stats>div,.review-ratings>div {
+  border-radius:17px; border-color:#fffb; background:#ffffff70; color:var(--ink)
+}
+.inspector dl div + div,.land-use-panel td,.land-use-panel th { border-color:var(--line) }
+.connected { color:#096747; background:#c7f6e4 }
+.unconnected { background:#ffebc7 }
+.inspector-actions button.danger,.inspector-actions button.danger:hover { background:#ffe2e7; border-color:#ffbdc5 }
+.study-rows button { min-height:54px }
+.study-rows svg { width:28px; height:28px; padding:5px }
+.study-rows button:nth-child(2) svg { color:#7741c9; background:#e9dfff }
+.study-rows button:nth-child(3) svg { color:#007756; background:#b6f3de }
+.study-rows button:nth-child(4) svg { color:#ad5600; background:#ffebc7 }
+.study-rows strong { font-variant-numeric:tabular-nums; color:#0964a0 }
+.empty-inspector { border-top:1px solid var(--line); padding-top:16px }
+.empty-inspector .inspector-symbol { float:left; margin:0 9px 0 0; width:32px; height:32px }
+.empty-inspector svg { max-width:100%; height:auto }
+.empty-inspector h3 { font-size:15px; line-height:32px }
+.empty-inspector summary { margin-top:12px; font-size:12px; cursor:pointer; color:var(--accent) }
+.map-title,.school-layer-key { border-radius:18px }
+.map-title p,.map-coord { color:var(--muted) }
+.map-title,.orientation,.legend,.map-feedback,.bank-status,.school-layer-toggle,.school-layer-key,.district-select {
+  background-color:#f4fbff70; box-shadow:var(--rim),0 5px 14px #14557415;
+}
+.orientation svg { fill:#ff645f; color:#b93b43 }
+.orientation { color:var(--ink) }
+.swatch { border-radius:50%; height:10px }
+.tool-status { color:var(--muted) }
+.tool-status strong { background:#ffffff91; border-radius:24px; padding:8px 10px }
+.bottom-bar button,.primary-action,.secondary-action { border-radius:24px; min-height:38px }
+.run-action { display:flex; align-items:center; justify-content:center; gap:7px; padding-inline:18px; font-size:14px }
+.city-review { background-color:#ecf8ffdb }
+.city-review::backdrop { background:#183f6159; backdrop-filter:blur(8px) }
+.review-header,.review-footer { background:#fff4 }
+.workbench button,.mode-switch a {
+  transition:scale .3s var(--spring),translate .28s var(--spring),box-shadow .2s,background-color .2s;
+}
+@media (hover:hover) {
+  .workbench button:enabled:hover,.mode-switch a:hover {
+    background-image:radial-gradient(ellipse 86px 52px at var(--shine-x,50%) var(--shine-y,50%),#ffffffbc,transparent);
+    translate:0 -1px;
+  }
+  .workbench :is(.tool.active,.primary-action,.school-layer-toggle[aria-pressed=true]):enabled:hover {
+    background-image:radial-gradient(ellipse 80px 44px at var(--shine-x,50%) var(--shine-y,50%),#ffffff42,transparent),var(--blue);
+  }
+  .workbench .tool.demolish.active:hover { background:#de3649 }
+  .tool:hover .model-frame { scale:1.13 }
+}
+.workbench button:enabled:active { scale:.94; translate:0 1px; transition-duration:80ms }
+@keyframes pop { from { opacity:0; scale:.8 } to { opacity:1; scale:1 } }
+@media(min-width:1121px) {
+  .workspace { grid-template-columns:clamp(212px,16vw,244px) minmax(0,1fr) clamp(258px,19vw,300px) }
+  .tool-group { padding-top:clamp(10px,1.6vh,20px) }
+}
+@media(max-width:1120px) {
+  .topbar,.bottom-bar { margin:8px 10px; padding:7px 9px; gap:8px }
+  .resource { padding:3px 8px }
+  .mode-switch button,.mode-switch a { padding:8px; font-size:12px }
+  .tool { padding-inline:4px; font-size:12px; gap:2px }
+  .tool small span { display:none }
+  .brand { gap:7px }
+  .save-pill { display:none }
+}
+@media(max-width:960px) {
+  .resource-icon { display:none }
+  .run-action { padding-inline:10px }
+}
+@media(max-width:800px) {
+  .panel { background-color:#e5f5ffb8 }
+  .drawer-scrim { background:#10385b30 }
+  .drawer-close { margin-left:auto }
+  .bottom-bar,.topbar { border-radius:22px }
+  .bottom-bar { grid-template-columns:minmax(0,1fr) auto }
+}
+@media(max-width:620px) {
+  .brand h1 { font-size:18px }
+  .brand-mark { width:34px; height:34px; border-radius:12px }
+  .mode-switch button,.mode-switch a { font-size:11px; padding:8px 6px }
+  .topbar,.bottom-bar { margin:6px; padding:6px; gap:5px }
+  .resource { justify-content:center; padding:3px }
+  .bottom-bar button { min-height:34px }
+  .history,.view-controls { gap:1px }
+  .drawer-trigger { padding-inline:4px }
+  .map-icon { padding:4px }
+  .tool-status strong { padding:4px }
+}
+@media(max-width:390px) {
+  .brand-mark,.drawer-trigger span { display:none }
+  .icon-button.drawer-trigger { width:32px; padding:0 }
+}
+@media(max-width:350px) {
+  .mode-switch button,.mode-switch a { padding-inline:4px }
+  .bottom-bar .icon-button,.bottom-bar .toolbar-button { width:27px }
+}
+@media(prefers-reduced-transparency:reduce) {
+  .panel,.topbar,.bottom-bar,.city-review { background:#eff8ff }
+}
+.map-stage { border-radius:26px }
+.tool.active small span { color:inherit }
+.tool .model-frame { top:50%; translate:0 -50%; margin-top:-2px }
+.tool.home_row .model-frame { margin:-3px 0 0 -6px }
+.tool:is(.home_small,.school_local,.park_local,.shop_local) .model-frame { width:197% }
+.tool .site-frame { width:128% }
+.tool:is(.school_local,.park_local,.shop_local) .site-frame { width:124% }
+.tool.shop_local .site-frame { width:166% }
+.inspector-content .model-frame { top:50%; translate:0 -50%; margin-top:-8px }
+.inspector-content .site-frame { width:158px; margin-top:0 }
+.panel-heading { border-radius:22px 22px 0 0 }
+@media(max-height:850px) {
+  .tool-group { padding-top:9px }
+  .tool-group h3 { margin-bottom:4px }
+  .tool-grid { gap:4px }
+  .build-tools .tool { min-height:46px; padding-block:2px }
+  .mode-tools .tool { min-height:54px }
+}
+@media(max-width:820px) {
+  .topbar .resources { display:grid }
+  .topbar .resource-icon { display:grid; width:25px; height:25px; padding:0 }
+  .resource-icon svg { width:16px }
+}
+@media(max-width:350px) {
+  .topbar .resource-icon { display:none }
+}
+@media(max-width:620px) {
+  .skyline { width:176%; left:-38% }
+  .workbench { overflow:clip }
+}
+@media(prefers-reduced-motion:reduce) {
+  .workbench button:enabled:is(:active,:hover),.tool:hover .model-frame { scale:1; translate:none }
+}
+.panel-tabs { touch-action:pan-y; user-select:none; -webkit-user-select:none }
+.panel-tabs.dragging::before {
+  translate:var(--drag); scale:1.06 1.12; transition:none;
+  box-shadow:var(--rim),0 3px 10px #12558038;
+  background:linear-gradient(145deg,#fffffffd,#ffffff85 68%,#fff);
+}
+.panel-tabs.dragging button { cursor:grabbing; scale:1; translate:none }

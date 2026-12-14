@@ -12,6 +12,10 @@
 
 ### GitHub Pages 在线版
 
+日常改动推送到 `main` 后，工作流将新版本部署到 [开发试玩](https://masteredblazing-creator.github.io/future-city-planner/preview/)，也可直接进入 [空间规划试玩](https://masteredblazing-creator.github.io/future-city-planner/preview/spatial-d32.html)。开发版左上角显示“开发试玩”，本地存档和上次选择的模式均使用 `preview:` 前缀。
+
+[正式版](https://masteredblazing-creator.github.io/future-city-planner/) 使用部署工作流中 `Check out the approved release` 固定的提交。只有验收后才更新该提交号。两套静态文件一起发布，部署后由 Chromium 打开线上四个入口并在临时浏览器中检查存档隔离。
+
 Pages 首页提供「首关挑战」和「自由规划」，并可从顶栏的「空间规划」进入 D3.2。部署使用 `.github/workflows/deploy.yml`，经 TypeScript、单元测试及浏览器回归后，只发布 `dist/pages`。正式构建取 Pages 配置中的 `base_path`，仓库子路径和站点根路径均可使用。构建产物自带建筑图集，字体使用设备系统字体，游戏没有后端。
 
 首次配置需要拥有目标仓库的管理权限。在仓库打开 **Settings → Pages → Build and deployment → Source → GitHub Actions**。部署工作流由 `main` 推送触发，也可在 **Actions → Deploy Future City to GitHub Pages → Run workflow** 选 `main` 执行。首次推送早于 Pages 配置时，启用后重新运行。成功后以 GitHub 的部署页面给出的链接为准。

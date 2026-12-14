@@ -4,9 +4,8 @@ import architecture from './visual-d2/architecture-d2.webp?inline';
 import spatialArchitecture from './visual-d32/sites.webp?inline';
 import { Workbench } from './ui/Workbench.tsx';
 import './styles.css';
+import './glass.css';
 
-function browserStorage() {
-  try { return window.localStorage; } catch { return undefined; }
-}
+import { browserStorage } from './persistence/browser.ts';
 const session = createSession(browserStorage(), 'free', true);
 createRoot(document.getElementById('root')!).render(<Workbench session={session} artTrial={{architecture,spatialArchitecture}} />);
