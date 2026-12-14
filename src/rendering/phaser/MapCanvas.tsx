@@ -4,7 +4,8 @@ import type { Session } from '../../application/session.ts';
 import type { ArtTrial } from '../isometric/assets.ts';
 import { PlanningScene, type MapFeedback, type StudyLayer } from './PlanningScene.ts';
 
-export function MapCanvas({ session, controller, feedback, layer, artTrial }: {
+export function MapCanvas({ surround, session, controller, feedback, layer, artTrial }: {
+  surround: RefObject<HTMLCanvasElement | null>;
   session: Session;
   controller: RefObject<PlanningScene | null>;
   feedback: (value: MapFeedback) => void;
@@ -15,7 +16,7 @@ export function MapCanvas({ session, controller, feedback, layer, artTrial }: {
   useEffect(() => {
     if (!host.current) return;
     const container = host.current;
-    const scene = new PlanningScene(session, feedback, artTrial);
+    const scene = new PlanningScene(session, feedback, artTrial, surround.current);
     controller.current = scene;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
@@ -32,7 +33,7 @@ export function MapCanvas({ session, controller, feedback, layer, artTrial }: {
       controller.current = null;
       game.destroy(true);
     };
-  }, [session, controller, feedback, artTrial]);
+  }, [session, controller, feedback, artTrial, surround]);
   useEffect(() => { controller.current?.setStudyLayer(layer); }, [controller, layer]);
 
   return <div className="map-canvas" ref={host} data-testid="city-map" aria-label="等轴测城市地图" />;

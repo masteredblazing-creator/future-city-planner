@@ -29,35 +29,23 @@ export function ModelBadge({kind, facing = 0, expanded = false, anchor}: {
   </span>;
 }
 
-export function Skyline() {
-  return <svg className="skyline" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+// Elevation contours outside the playable board.
+export function Contours() {
+  return <svg className="contours" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
-      <linearGradient id="mist" x2="0" y2="1"><stop stopColor="white"/><stop offset="1" stopColor="#f8ffff" stopOpacity="0"/></linearGradient>
-      <linearGradient id="ridge" x2=".15" y2="1"><stop stopColor="#6cbbd4"/><stop offset="1" stopColor="#c4edff"/></linearGradient>
-      <path id="cloud" fill="url(#mist)" d="M0 94Q9 61 54 64Q66 23 112 37C141 -18 240 -12 253 49Q292 33 319 72Q361 66 388 103L0 120Z"/>
-      <path id="gull" d="M0 0Q9 -1 14 6Q21 -2 32 0Q21 1 14 10Q9 3 0 0" fill="#477b9e"/>
+      <path id="slope" d="M-560 -80 C-170 220 -40 -260 200 -148 S385 -71 385 125 S655 285 526 445 S327 445 184 674 S-252 703 -455 956"/>
+      <g id="relief" fill="none" stroke="currentColor">
+        {Array.from({length:31},(_,i)=><use key={i} href="#slope"
+          strokeWidth={i%5===0?1.45:.72}
+          transform={`translate(${-i*16} ${-i*6}) rotate(${i*.58} 100 125)`}/>)}
+      </g>
     </defs>
-    <g opacity=".68">
-      <use href="#cloud" transform="translate(-82 166) scale(1.4)"/>
-      <use href="#cloud" transform="translate(310 180) scale(.46)"/>
-      <use href="#cloud" transform="translate(946 192) scale(.78)"/>
-      <use href="#cloud" transform="translate(1114 105) scale(1.6)"/>
-    </g>
-    <g opacity=".64">
-      <use href="#gull" transform="translate(846 176) rotate(-10) scale(.72)"/>
-      <use href="#gull" transform="translate(882 157) rotate(9) scale(.42)"/>
-      <use href="#gull" transform="translate(900 180) rotate(-15) scale(.5)"/>
-    </g>
-    <path fill="url(#ridge)" opacity=".4" d="M0 315L154 414L225 397L332 466L594 434L736 501L920 430L1030 437L1260 319L1331 352L1440 296V900H0Z"/>
-    <path fill="url(#ridge)" opacity=".52" d="M0 498L105 456L265 542L374 521L737 720L1036 551L1100 580L1203 512L1256 525L1440 418V900H0Z"/>
-    <path fill="#65b9c9" opacity=".48" d="M0 523Q400 773 789 817Q1200 641 1440 555V900H0Z"/>
-    <use href="#cloud" transform="translate(-212 578) scale(1.92)"/>
-    <use href="#cloud" transform="translate(222 718) scale(1.3)"/>
-    <use href="#cloud" transform="translate(920 625) scale(1.69)"/>
-    <use href="#cloud" transform="translate(524 791) scale(1.8)"/>
+    <use href="#relief" transform="translate(82 10) rotate(7)"/>
+    <use href="#relief" transform="translate(1480 858) rotate(190)"/>
+    <use href="#relief" transform="translate(545 1170) rotate(-76)" opacity=".65"/>
+    <use href="#relief" transform="translate(1040 -380) rotate(84)" opacity=".55"/>
   </svg>;
 }
-
 
 /** Capture only after horizontal intent, leaving taps, keyboard and vertical scrolling native. */
 export function InspectorSwitch({analysis, change}: {

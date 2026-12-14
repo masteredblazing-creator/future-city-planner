@@ -1,5 +1,5 @@
 import { isPreview } from '../persistence/browser.ts';
-import { InspectorSwitch, ModelBadge, Skyline } from './Glass.tsx';
+import { InspectorSwitch, ModelBadge, Contours } from './Glass.tsx';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { type Session, type SessionState, type Tool } from '../application/session.ts';
 import { BUILDINGS } from '../content/buildings.ts';
@@ -265,6 +265,7 @@ export function Workbench({ session, switchMode, artTrial }: {
   const free = state.city.mode === 'free';
   const world = state.index.world;
   const frame = useRef<HTMLDivElement>(null);
+  const surround = useRef<HTMLCanvasElement>(null);
   const scene = useRef<PlanningScene>(null);
   const [browsing, setBrowsing] = useState(false);
   const [drawer, setDrawer] = useState<'tools' | 'details' | null>(null);
@@ -335,7 +336,8 @@ export function Workbench({ session, switchMode, artTrial }: {
     button.style.setProperty('--shine-x', (event.clientX - bounds.left) + 'px');
     button.style.setProperty('--shine-y', (event.clientY - bounds.top) + 'px');
   }}>
-    <Skyline />
+    <Contours />
+    <div className="map-surround" aria-hidden="true"><canvas ref={surround} /></div>
     <header className="topbar">
       <div className="brand">
         <span className="brand-mark"><Icon name="logo" size={26} /></span>
@@ -387,7 +389,7 @@ export function Workbench({ session, switchMode, artTrial }: {
       </aside>
 
       <section className="map-stage" aria-label={world.name} data-tool={state.tool}>
-        <MapCanvas session={session} controller={scene} feedback={setFeedback} layer={layer} artTrial={artTrial} />
+        <MapCanvas surround={surround} session={session} controller={scene} feedback={setFeedback} layer={layer} artTrial={artTrial} />
         <div className="map-title">
           <span className="map-icon"><Icon name="map" size={21}/></span>
           <div><p>规划场地 <span>·</span> {world.size} × {world.size} 格</p><h2>{world.name}</h2></div>

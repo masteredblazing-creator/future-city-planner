@@ -40,5 +40,28 @@ try {
     await page.getByTestId('simulation-day').filter({hasText:'第 1 天'}).waitFor();
     console.log(mode,'isolated save and reload OK');
   }
+  // Check a real close-up after a fresh load. This is intentionally outside the
+  // gameplay canvas so decorative scenery cannot receive construction input.
+  await open(preview+'spatial-d32.html?view=oldtown',true);
+  const surround = page.locator('.map-surround canvas');
+  await page.waitForFunction(() => document.querySelector('.map-surround canvas')?.style.transform.includes('scale('));
+  const transform = () => surround.evaluate(el=>el.style.transform);
+  const before = await transform();
+  assert.equal(await surround.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+  assert.equal(await page.locator('.map-canvas canvas').count(),1);
+  const paint = () => page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  await paint();
+  assert.ok(await surround.evaluate(el=>el.width > 1500 && el.height > 900));
+  if (routed) {
+    await page.screenshot({path:'dist/pages/riverfront.jpg',type:'jpeg',quality:91,animations:'disabled'});
+  }
+  await page.getByRole('button',{name:'缩小'}).click();
+  assert.notEqual(await transform(),before);
+  await page.getByRole('button',{name:'适应地图'}).click();
+  await paint();
+  if (routed) {
+    await page.screenshot({path:'dist/pages/overview.jpg',type:'jpeg',quality:91,animations:'disabled'});
+  }
+  console.log('Riverfront glass, background tracking and overview OK');
   assert.deepEqual(faults,[]);
 } finally { await browser.close(); }

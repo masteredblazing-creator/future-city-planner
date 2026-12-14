@@ -60,7 +60,7 @@ export class PlanningScene extends Phaser.Scene {
   private browseMode = false;
 
   constructor(private readonly session: Session, private readonly feedback: (value: MapFeedback) => void,
-    private readonly trial?: ArtTrial) {
+    private readonly trial?: ArtTrial, private readonly surround?: HTMLCanvasElement | null) {
     super('riverbanks');
   }
 
@@ -222,6 +222,48 @@ export class PlanningScene extends Phaser.Scene {
       sprite.destroy();
       this.structures.delete(id);
     }
+    this.paintSurround();
+  }
+
+  // Static scenery continues below the glass. Cursor, grid and hit testing
+  // stay in Phaser. Rebuild only after edits, moving the layer via CSS on pan.
+  private readonly surroundPad = 100;
+  private paintSurround() {
+    const layer = this.surround;
+    if (!layer) return;
+    const ground = this.ground.getCanvas();
+    const scale = .75;
+    const pad = this.surroundPad;
+    const width = ground.width * scale;
+    const height = (ground.height + pad) * scale;
+    if (layer.width !== width || layer.height !== height) {
+      layer.width = width;
+      layer.height = height;
+    }
+    const ctx = layer.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(scale,0,0,scale,0,0);
+    ctx.clearRect(0,0,ground.width,ground.height+pad);
+    ctx.drawImage(ground,0,pad);
+    for (const sprite of [...this.structures.values()].sort((a,b)=>a.depth-b.depth)) {
+      const f = sprite.frame;
+      ctx.drawImage(f.source.image as CanvasImageSource, f.cutX,f.cutY,f.cutWidth,f.cutHeight,
+        sprite.x+ground.width/2,sprite.y+MAP_ORIGIN.y+pad,sprite.displayWidth,sprite.displayHeight);
+    }
+    layer.style.width = ground.width+'px';
+    layer.style.height = (ground.height+pad)+'px';
+  }
+
+  private alignSurround() {
+    const layer = this.surround;
+    const host = layer?.parentElement;
+    if (!layer || !host) return;
+    const {zoom,width,height,scrollX,scrollY} = this.cameras.main;
+    const view = this.game.canvas.getBoundingClientRect();
+    const outer = host.getBoundingClientRect();
+    const x = view.left-outer.left + width/2 - (scrollX + width/2 + this.canvasSize.width/2)*zoom;
+    const y = view.top-outer.top + height/2 - (scrollY + height/2 + MAP_ORIGIN.y + this.surroundPad)*zoom;
+    layer.style.transform = 'translate3d('+x+'px,'+y+'px,0) scale('+zoom+')';
   }
 
   private bridgeSprite(site: BridgeSite) {
@@ -236,6 +278,7 @@ export class PlanningScene extends Phaser.Scene {
     this.fit = Math.min((camera.width - 18) / this.canvasSize.width, (camera.height - 82) / this.canvasSize.height);
     camera.setZoom(Math.max(0.08, this.fit));
     camera.centerOn(0, this.centerY);
+    this.alignSurround();
     this.session.setZoom(camera.zoom);
     this.hovered = null;
     this.drawCursor();
@@ -249,6 +292,7 @@ export class PlanningScene extends Phaser.Scene {
     const center = tileCenter(cell);
     camera.setZoom(Math.max(this.fit, Math.min(1.10, camera.width / 720)));
     camera.centerOn(center.x, center.y);
+    this.alignSurround();
     this.session.setZoom(camera.zoom);
     this.hovered = null;
     this.drawCursor();
@@ -368,6 +412,7 @@ export class PlanningScene extends Phaser.Scene {
       Phaser.Math.Clamp(x, -camera.width / 2 - rangeX, -camera.width / 2 + rangeX),
       Phaser.Math.Clamp(y, this.centerY - camera.height / 2 - rangeY, this.centerY - camera.height / 2 + rangeY),
     );
+    this.alignSurround();
   }
 
   private pointerDown(pointer: Phaser.Input.Pointer) {
