@@ -1,12 +1,21 @@
-import { useRef } from 'react';
+import { residence, renderHome } from '../rendering/isometric/residences.ts';
+import type { Cell } from '../domain/map/grid.ts';
+import type { Facing } from '../domain/buildings/geometry.ts';
+import { useRef, useMemo } from 'react';
 import { BUILDING_ART, SPATIAL_SHEET } from '../rendering/isometric/assets.ts';
 import type { BuildingId } from '../content/buildings.ts';
 import models from '../visual-d2/architecture-d2.webp?inline';
 import sites from '../visual-d32/sites.webp?inline';
 
-export function ModelBadge({kind, facing = 0, expanded = false}: {
-  kind: BuildingId; facing?: number; expanded?: boolean;
+export function ModelBadge({kind, facing = 0, expanded = false, anchor}: {
+  kind: BuildingId; facing?: Facing; expanded?: boolean; anchor?: Cell;
 }) {
+  const style = residence(kind,anchor ?? {x:0,y:0});
+  const warm = !!anchor && ((anchor.x*3+anchor.y)&2)!==0;
+  const model = useMemo(()=>style ? renderHome(kind,facing,style,warm).toDataURL() : null,[kind,facing,style,warm]);
+  if(model) return <span aria-hidden="true" className="model-window">
+    <img key={facing} className="model-frame" alt="" src={model} style={{marginTop:style==='tower'?'-5%':'-7%',width:style==='tower'?'77%':'123%'}} />
+  </span>;
   const site = kind === 'home_midrise' || (expanded && kind in SPATIAL_SHEET.rows);
   const row = site ? SPATIAL_SHEET.rows[kind as keyof typeof SPATIAL_SHEET.rows]
     : BUILDING_ART[kind as keyof typeof BUILDING_ART][0].row;
@@ -91,3 +100,4 @@ export function InspectorSwitch({analysis, change}: {
     <button type="button" aria-pressed={analysis} onClick={() => change(true)}>城市分析</button>
   </div>;
 }
+

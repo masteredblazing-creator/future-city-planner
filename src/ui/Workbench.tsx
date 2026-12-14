@@ -137,7 +137,7 @@ function Inspector({ state, session }: { state: SessionState; session: Session }
     const { width, height, direction, access, entrance, landUse } = buildingFootprint(building);
     const connected = state.index.network.get(key(access))?.kind === 'road';
     return <>
-      <ModelBadge kind={building.kind} facing={building.facing} expanded={building.expanded} />
+      <ModelBadge anchor={building.anchor} kind={building.kind} facing={building.facing} expanded={building.expanded} />
       <h3>{definition.name}</h3>
       <p className="coordinate">地块 {building.anchor.x}, {building.anchor.y}</p>
       <h4>建筑参数</h4>

@@ -1,16 +1,14 @@
+import { castShadows, streetDetails } from './street.ts';
+import { landscape, canopy } from './landscape.ts';
 import type { CityIndex } from '../../domain/city.ts';
 import { buildingFootprint } from '../../domain/buildings/geometry.ts';
 import { add, DIRECTIONS, key, landAt, STEPS, type Cell } from '../../domain/map/grid.ts';
-import { drawBridge, fill, lamp, road, tree } from '../../visual-d2/materials.ts';
-import { D3_REGION, SCENE_ART, inArtRegion } from './assets.ts';
+import { drawBridge, fill, lamp, road } from '../../visual-d2/materials.ts';
+import { SCENE_ART } from './assets.ts';
 import { BRIDGE_ART, type MapArt } from './illustration.ts';
 import { project } from './projection.ts';
 
 type Canvas = CanvasRenderingContext2D;
-const grass = ['#a1ae75', '#a3b078', '#a5b279', '#a2af76'] as const;
-const bank = ['#929e68', '#96a16a', '#99a46a', '#96a36b'] as const;
-const water = ['#4d838a', '#4b8188', '#4e858b', '#4b8289'] as const;
-
 export const BRIDGE_TEXTURE = SCENE_ART.bridge.id;
 export const PLANTS = ['broadleaf', 'compact', 'shrub', 'reeds', 'lamp'] as const;
 type Plant = (typeof PLANTS)[number];
@@ -25,63 +23,53 @@ function ground(ctx: Canvas, x: number, y: number, width: number, height: number
   fill(ctx, [project(x,y), project(x+width,y), project(x+width,y+height), project(x,y+height)], tint);
 }
 
-function ripples(ctx: Canvas, x: number, y: number, seed: number) {
-  for (let i = 0; i < 7; i++) {
-    const a = project(x+.24+.53*noise(seed+i*11), y+.24+.53*noise(seed+i*29));
-    ctx.fillStyle = i % 3 ? '#b3dedb26' : '#c6ebe84f';
-    ctx.fillRect(a.x-2, a.y, 2+6*noise(seed+i*71), i % 3 ? .55 : .85);
-  }
-}
-
 export function productionMap(index: CityIndex, spatial = false): MapArt {
   return {
-    includes: inArtRegion,
+    includes: () => true,
     terrain(ctx, c, size) {
-      const { x,y } = c;
-      const land = landAt(c, size);
-      const seed = 37+x*131+y*1877;
-      const variation = Math.floor(noise(seed)*4);
-      if (land.terrain === 'water') {
-        ground(ctx,x,y,1,1,water[variation]);
-        for (const side of [-1,1]) {
-          if (landAt({x:x+side,y},size).terrain === 'water') continue;
-          const front = side < 0 ? x : x+.84;
-          const shallows = side < 0 ? x+.16 : x+.72;
-          ground(ctx,front,y,.16,1,'#b9a37b');
-          ground(ctx,shallows,y,.12,1,'#77a397');
-          ground(ctx,side < 0 ? x+.145 : x+.84,y,.015,1,'#c8b294');
-        }
-        ripples(ctx,x,y,seed);
-        return;
-      }
-      ground(ctx,x,y,1,1,land.terrain === 'sand' ? '#c5ae7c' : (land.buffer ? bank : grass)[variation]);
-      for (let i=0;i<23;i++) {
-        const a = project(x+.06+.88*noise(seed+i*11),y+.06+.88*noise(seed+i*23));
-        ctx.fillStyle = i % 4 ? '#e9dfa343' : '#4f693b4e';
-        ctx.fillRect(a.x,a.y,.35+1.3*noise(seed+i*31),.45+noise(seed+i*7)*.5);
-      }
+      const {x,y}=c;
+      if (!x && !y) ctx.drawImage(landscape(size),-size*32,0);
       const building = index.occupancy.get(key(c));
       if (!building || building.kind === 'park_local') return;
       ground(ctx,x+.035,y+.035,.93,.93,building.kind.startsWith('home') ? '#98a66d' : '#b5ac96');
     },
     details(ctx) {
-      if (spatial) {
+      {
         // Removable paving on the buffer's landward edge. Bridge approaches retain the full deck and road width.
-        for (let y=D3_REGION.minY;y<=D3_REGION.maxY;y++) for (const x of [17,20]) {
+        const large=index.world.size===40;
+        for (let y=0;y<(large?33:20);y++) for (const x of large?[17,20]:[8,11]) {
           if (index.network.has(key({x,y})) || !landAt({x,y},index.world.size).buffer) continue;
-          const side=x===17?.23:.53;
-          const plaza=Math.abs(y-20)===1;
+          const side=x<index.world.size/2 ? .23 : .53;
+          const plaza=index.world.sites.some(site=>Math.abs(y-site.west.y)===1);
           ground(ctx,x+side-(plaza?.08:0),y,plaza?.40:.24,1,'#b8ad91');
           ground(ctx,x+side+.015,y,.02,1,'#d9c8a6');
         }
       }
       for (const building of new Set(index.occupancy.values())) {
-        if (!inArtRegion(building.anchor) || building.kind === 'park_local') continue;
+        if (building.kind === 'park_local') continue;
         const footprint = buildingFootprint(building);
         if (index.network.get(key(footprint.access))?.kind !== 'road') continue;
         const {x,y} = footprint.entrance;
         const step = STEPS[footprint.direction];
-        const width=spatial && building.kind==='shop_local'?.70:.30;
+        const width=building.kind==='shop_local' ? .88 : .30;
+        // Connect the street-facing edge to the sidewalk, keeping the door clear.
+        for (const lot of footprint.cells) {
+          if (step.x ? lot.x!==x : lot.y!==y) continue;
+          if (index.network.get(key(add(lot,step)))?.kind!=='road') continue;
+          const along=(u:number,v:number)=>project(lot.x+.5+step.x*v+Math.abs(step.y)*u,
+            lot.y+.5+step.y*v+Math.abs(step.x)*u);
+          const strip=(l:number,r:number,a:number,b:number,tint:string)=>
+            fill(ctx,[along(l,a),along(r,a),along(r,b),along(l,b)],tint);
+          if(building.kind.startsWith('home')){
+            for(const u of [-.45,.22]){
+              strip(u,u+.23,.47,.56,'#385334');
+              strip(u,u+.23,.46,.51,'#7b9e48');
+            }
+          } else {
+            strip(-.5,.5,.34,.65,'#c4baa5');
+            for(let j=0;j<5;j++)strip(j*.2-.5,j*.2-.49,.39,.61,'#776f6477');
+          }
+        }
         if (step.x) ground(ctx,x+(step.x>0?.80:-.15),y+.5-width/2,.35,width,'#c7b69a');
         else ground(ctx,x+.5-width/2,y+(step.y>0?.80:-.15),width,.35,'#c7b69a');
         if (!spatial || !building.expanded || building.kind!=='shop_local') continue;
@@ -93,7 +81,11 @@ export function productionMap(index: CityIndex, spatial = false): MapArt {
         }
       }
     },
-    road,
+    road(ctx,node) {
+      road(ctx,node);
+      streetDetails(ctx,node.cell.x,node.cell.y,node.mask);
+    },
+    shadows(ctx) { castShadows(ctx,index); },
   };
 }
 
@@ -105,6 +97,7 @@ export function paintProductionBridge(canvas: HTMLCanvasElement) {
 
 export function paintPlant(canvas: HTMLCanvasElement, kind: Plant) {
   const ctx = canvas.getContext('2d')!;
+  ctx.scale(2,2);
   ctx.translate(PLANT_FRAME.anchor.x,PLANT_FRAME.anchor.y);
   if (kind === 'lamp') {
     lamp(ctx,0,0);
@@ -121,10 +114,10 @@ export function paintPlant(canvas: HTMLCanvasElement, kind: Plant) {
   }
   const props = { broadleaf: [19,7], compact: [13,21], shrub: [6,12] } as const;
   const [size, seed] = props[kind];
-  tree(ctx,0,0,size,seed);
+  canopy(ctx,size*1.29,seed);
 }
 
-export function vegetation(index: CityIndex, spatial = false) {
+export function vegetation(index: CityIndex) {
   const plants: { id: string; kind: Plant; at: Cell }[] = [];
   const entrances = new Set<string>();
   for (const building of new Set(index.occupancy.values())) {
@@ -132,14 +125,14 @@ export function vegetation(index: CityIndex, spatial = false) {
     entrances.add(key(geo.entrance));
     entrances.add(key(geo.access));
   }
-  for (let y:number=D3_REGION.minY;y<=D3_REGION.maxY;y++) for (let x:number=D3_REGION.minX;x<=D3_REGION.maxX;x++) {
+  for (let y=0;y<index.world.size;y++) for (let x=0;x<index.world.size;x++) {
     const c = { x,y }, id = key(c);
     if (entrances.has(id)) continue;
     const node = index.network.get(id);
     const seed = x*101+y*1459;
     if (node) {
       if (node.kind === 'road' && node.neighbors.size === 2 &&
-          (node.mask === 5 || node.mask === 10) && (x+y*2)%6 === 0) {
+          (node.mask === 5 || node.mask === 10) && (x+y*2)%4 === 0) {
         plants.push({ id, kind:'lamp', at: {x:x+(node.mask===5?.85:.66),y:y+(node.mask===5?.66:.85)} });
       }
       continue;
@@ -151,11 +144,15 @@ export function vegetation(index: CityIndex, spatial = false) {
       return index.occupancy.has(key(neighbor)) || index.network.has(key(neighbor));
     });
     const pick = noise(seed+4);
-    const kind = land.buffer ? (pick > .75 ? 'compact' : pick > .47 ? 'reeds' : null) :
-      adjacent ? (pick > .84 ? 'compact' : pick > .67 ? 'shrub' : null) :
-      pick > .92 ? 'broadleaf' : pick > .82 ? 'shrub' : null;
-    if (kind) plants.push({ id, kind, at:{x:spatial && land.buffer && kind!=='reeds' ? x+(x===17?.70:.28) :
-      x+.28+noise(seed+17)*.40,y:y+.24+noise(seed+29)*.46} });
+    const woodland = Math.sin(x*.63+y*.22)+Math.cos(y*.46-x*.31)+Math.sin(x*.27-y*.59);
+    const kind = land.buffer ? (pick>.58?'compact':pick>.21?'reeds':'shrub') :
+      adjacent ? (pick>.77?'compact':pick>.55?'shrub':null) :
+      pick+woodland*.17>1.03 ? 'broadleaf' : pick+woodland*.13>.88 ? 'compact' : pick>.925?'shrub':null;
+    const west=landAt({x:x+1,y},index.world.size).terrain==='water';
+    if(kind) plants.push({id,kind,at:{
+      x:land.buffer?x+(west?.78:.22):x+.23+noise(seed+17)*.54,
+      y:y+.18+noise(seed+29)*.64}});
+    if (kind==='broadleaf' && pick>.64) plants.push({id:id+'-grove',kind:'compact',at:{x:x+.16,y:y+.78}});
   }
   return plants;
 }

@@ -1,8 +1,10 @@
+import { housePivot, renderHome, residence } from '../isometric/residences.ts';
+import districtModels from '../../visual-d2/architecture-d2.webp?inline';
 import Phaser from 'phaser';
 import type { Session, Tool } from '../../application/session.ts';
 import { BUILDING_IDS, type BuildingId } from '../../content/buildings.ts';
 import { bridgeSiteAt, type BridgeSite } from '../../content/riverbanks.ts';
-import { districtAt } from '../../content/worlds.ts';
+import { DISTRICTS, districtAt } from '../../content/worlds.ts';
 import { buildingFootprint, geometry, hasExpandedLot, type Facing } from '../../domain/buildings/geometry.ts';
 import type { Command, Evaluation } from '../../domain/construction.ts';
 import { cell, inside, key, landAt, type Cell } from '../../domain/map/grid.ts';
@@ -10,7 +12,7 @@ import { roadStroke } from '../../domain/roads/network.ts';
 import { ART_ORIGIN, BRIDGE_ART, MAP_ORIGIN, bridgeDeckTile, paintBridge, paintMap } from '../isometric/illustration.ts';
 import architecture from '../isometric/architecture.webp?inline';
 import { pickCell, project, tileCenter, tileCorners } from '../isometric/projection.ts';
-import { D3_REGION, inArtRegion, PRODUCTION_SHEET, SPATIAL_SHEET, productionFrame, usesProductionBridge, type ArtTrial } from '../isometric/assets.ts';
+import { D3_REGION, PRODUCTION_SHEET, SPATIAL_SHEET, productionFrame, type ArtTrial } from '../isometric/assets.ts';
 import { BRIDGE_TEXTURE, paintPlant, paintProductionBridge, PLANT_FRAME, PLANTS, productionMap, vegetation } from '../isometric/production.ts';
 
 export interface MapFeedback {
@@ -64,10 +66,9 @@ export class PlanningScene extends Phaser.Scene {
 
   preload() {
     this.load.spritesheet(architectureKey, architecture, { frameWidth: 188, frameHeight: 184 });
-    if (this.trial) {
-      const { id, frameWidth, frameHeight } = PRODUCTION_SHEET;
-      this.load.spritesheet(id, this.trial.architecture, { frameWidth, frameHeight });
-    }
+    this.load.spritesheet(PRODUCTION_SHEET.id, this.trial?.architecture ?? districtModels, {
+      frameWidth: PRODUCTION_SHEET.frameWidth, frameHeight: PRODUCTION_SHEET.frameHeight,
+    });
     if (this.trial?.spatialArchitecture) {
       const {id,frameWidth,frameHeight} = SPATIAL_SHEET;
       this.load.spritesheet(id,this.trial.spatialArchitecture,{frameWidth,frameHeight});
@@ -85,7 +86,7 @@ export class PlanningScene extends Phaser.Scene {
       paintBridge(art);
       this.textures.addCanvas(bridgeTexture, art);
     }
-    if (this.trial) this.createTrialArt();
+    this.createStreetArt();
     this.outlines = this.add.graphics().setDepth(10_000);
     this.schoolOverlay = this.add.graphics().setDepth(5);
     this.studyRoutes = this.add.graphics().setDepth(9_850);
@@ -135,10 +136,14 @@ export class PlanningScene extends Phaser.Scene {
     this.drawCity();
     this.drawStudyLayer();
     this.fitMap();
-    if (this.trial) this.visitDistrict(D3_REGION.center);
+    if (this.trial) {
+      const oldTown = new URLSearchParams(window.location.search).get('view') === 'oldtown';
+      this.visitDistrict(oldTown ? DISTRICTS[0].center : D3_REGION.center);
+      if (oldTown) this.stepZoom(1.65);
+    }
   }
 
-  private createTrialArt() {
+  private createStreetArt() {
     if (!this.textures.exists(BRIDGE_TEXTURE)) {
       const bridge = canvas(BRIDGE_ART.width, BRIDGE_ART.height);
       paintProductionBridge(bridge);
@@ -147,13 +152,13 @@ export class PlanningScene extends Phaser.Scene {
     for (const kind of PLANTS) {
       const texture = `d3-plant:${kind}`;
       if (this.textures.exists(texture)) continue;
-      const art = canvas(PLANT_FRAME.width, PLANT_FRAME.height);
+      const art = canvas(PLANT_FRAME.width*2, PLANT_FRAME.height*2);
       paintPlant(art, kind);
       this.textures.addCanvas(texture, art);
     }
     const grid = this.add.graphics().setDepth(2).setVisible(false);
     grid.lineStyle(1, 0xdedfc6, .24);
-    const { minX, minY, maxX, maxY } = D3_REGION;
+    const minX=0, minY=0, maxX=this.world.size-1, maxY=maxX;
     for (let x = minX; x <= maxX + 1; x++) {
       const a = project(x,minY), b = project(x,maxY+1);
       grid.lineBetween(a.x,a.y,b.x,b.y);
@@ -167,12 +172,19 @@ export class PlanningScene extends Phaser.Scene {
 
   private buildingSprite(sprite: Phaser.GameObjects.Image, kind: BuildingId, anchor: Cell, facing: Facing, expanded?: true) {
     const p = project(anchor.x,anchor.y);
+    const style = residence(kind,anchor);
+    if (style) {
+      const warm = ((anchor.x*3+anchor.y) & 2) !== 0;
+      const id = ['home',style,facing,Number(warm)].join(':');
+      if (!this.textures.exists(id)) this.textures.addCanvas(id,renderHome(kind,facing,style,warm));
+      return sprite.setTexture(id).setOrigin(0).setScale(1/3).setPosition(p.x-housePivot.x,p.y-housePivot.y);
+    }
     if ((expanded || kind === 'home_midrise') && this.textures.exists(SPATIAL_SHEET.id)) {
       const { id, rows, anchor: pivot, scale } = SPATIAL_SHEET;
       const row = rows[kind as keyof typeof rows];
       return sprite.setTexture(id,row*4+facing).setOrigin(0).setScale(scale).setPosition(p.x-pivot.x,p.y-pivot.y);
     }
-    const production = this.trial && this.textures.exists(PRODUCTION_SHEET.id) && inArtRegion(anchor);
+    const production = this.textures.exists(PRODUCTION_SHEET.id);
     const pivot = production ? PRODUCTION_SHEET.anchor : ART_ORIGIN;
     return sprite.setTexture(production ? PRODUCTION_SHEET.id : architectureKey,
       production ? productionFrame(kind,anchor,facing) : architectureFrame(kind,facing,anchor))
@@ -181,7 +193,7 @@ export class PlanningScene extends Phaser.Scene {
 
   private drawCity() {
     const { city, index } = this.session.get();
-    paintMap(this.ground.getCanvas(), index, this.world.size, this.trial ? productionMap(index,city.spatial) : undefined);
+    paintMap(this.ground.getCanvas(), index, this.world.size, productionMap(index,city.spatial));
     this.ground.refresh();
     const used = new Set<string>();
     const image = (id: string, create: () => Phaser.GameObjects.Image) => {
@@ -199,11 +211,11 @@ export class PlanningScene extends Phaser.Scene {
       this.buildingSprite(image(building.id, () => this.add.image(0,0,architectureKey)), kind,anchor,facing,building.expanded).setDepth(depthAt(foot));
     }
     for (const { site } of index.bridges) image(`bridge:${site.id}`,() => this.bridgeSprite(site));
-    if (this.trial) for (const plant of vegetation(index,city.spatial)) {
+    for (const plant of vegetation(index)) {
       const texture = `d3-plant:${plant.kind}`;
       const foot = project(plant.at.x,plant.at.y);
       image(`plant:${plant.id}`,() => this.add.image(0,0,texture)).setTexture(texture).setOrigin(0)
-        .setPosition(foot.x-PLANT_FRAME.anchor.x,foot.y-PLANT_FRAME.anchor.y).setDepth(depthAt(foot));
+        .setScale(.5).setPosition(foot.x-PLANT_FRAME.anchor.x,foot.y-PLANT_FRAME.anchor.y).setDepth(depthAt(foot));
     }
     for (const [id,sprite] of this.structures) {
       if (used.has(id)) continue;
@@ -215,7 +227,7 @@ export class PlanningScene extends Phaser.Scene {
   private bridgeSprite(site: BridgeSite) {
     const { x, y } = project(site.cells[0].x, site.cells[0].y);
     const foot = project(site.east.x, site.east.y + 1);
-    const texture = this.trial && usesProductionBridge(site) ? BRIDGE_TEXTURE : bridgeTexture;
+    const texture = site.cells.length === 4 ? BRIDGE_TEXTURE : bridgeTexture;
     return this.add.image(x - BRIDGE_ART.x, y - BRIDGE_ART.y, texture).setOrigin(0).setDepth(depthAt(foot));
   }
 

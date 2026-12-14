@@ -101,6 +101,7 @@ function drawRoad(ctx: Canvas, node: Extract<RoadNode, { kind: 'road' }>) {
 export interface MapArt {
   includes: (c: Cell) => boolean;
   terrain: (ctx: Canvas, c: Cell, size: number) => void;
+  shadows?: (ctx: Canvas) => void;
   details: (ctx: Canvas) => void;
   road: (ctx: Canvas, node: Extract<RoadNode, { kind: 'road' }>) => void;
 }
@@ -165,6 +166,7 @@ export function paintMap(canvas: HTMLCanvasElement, index: CityIndex, size: numb
     if (art?.includes(node.cell)) art.road(ctx, node);
     else drawRoad(ctx, node);
   });
+  art?.shadows?.(ctx);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const c = cell(x, y);
     const id = key(c);
