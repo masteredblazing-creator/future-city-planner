@@ -5,6 +5,8 @@ import { medalKey, mission } from '../domain/mission.ts';
 import { browserStorage } from '../persistence/browser.ts';
 import './expedition.css';
 
+import { toggleWeather, weatherEnabled } from '../rendering/phaser/weather.ts';
+
 function Terrain({level}:{level:Level}) {
   const ref=useRef<HTMLCanvasElement>(null);
   useEffect(()=>{
@@ -34,6 +36,12 @@ export function FieldMenu({state}:{state:SessionState}) {
       <button type="button" className="field-close" onClick={()=>dialog.current?.close()}>关闭</button>
       <small>城市规划师　 /　 52 × 52</small>
       <h2>四境规划挑战</h2>
+      {(expedition?.id==='rain' || expedition?.id==='snow') &&
+        <label style={{display:'flex',alignItems:'center',gap:8,minHeight:40,cursor:'pointer',fontSize:14}}>
+          <input type="checkbox" style={{accentColor:'#24664d',width:18,height:18}} defaultChecked={weatherEnabled()}
+            onChange={e=>toggleWeather(e.currentTarget.checked)} />
+          {expedition.id==='snow'?'飘雪动效':'降雨与水面涟漪'}
+        </label>}
       {expedition && <Objectives state={state}/>}
       <p>任选一地，连续 3 天达标即可获得勋章。各关独立保存，重开保留最高星级。</p>
       <div className="field-grid">{levels.map((level,i)=>

@@ -31,6 +31,9 @@ const architectureKey = 'architecture-models';
 const architectureFrame = (kind: BuildingId, facing: Facing, anchor: Cell) =>
   (BUILDING_IDS.findIndex((id) => id === kind) * 2 + ((anchor.x + anchor.y) & 1)) * 4 + facing;
 const bridgeTexture = 'structure:bridge';
+import { expedition } from '../../content/expedition.ts';
+import { startWeather } from './weather.ts';
+
 const depthAt = ({ x, y }: { x: number; y: number }) => 10 + y + x * 0.0001;
 
 function canvas(width: number, height: number) {
@@ -87,6 +90,7 @@ export class PlanningScene extends Phaser.Scene {
       this.textures.addCanvas(bridgeTexture, art);
     }
     this.createStreetArt();
+    if (expedition?.id==='snow' || expedition?.id==='rain') startWeather(this,expedition.id,this.world.size);
     this.outlines = this.add.graphics().setDepth(10_000);
     this.schoolOverlay = this.add.graphics().setDepth(5);
     this.studyRoutes = this.add.graphics().setDepth(9_850);
