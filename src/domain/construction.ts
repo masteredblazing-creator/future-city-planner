@@ -36,6 +36,7 @@ function obstacle(c: Cell, index: CityIndex, ignoredBuilding?: string, allowRoad
   if (index.network.get(key(c))?.kind === 'bridge') return '此处已有桥梁';
   const land = landAt(c, index.world.size);
   if (land.terrain === 'water') return '河面暂不可施工';
+  if (land.reserve) return land.reserve + ' · 请绕行，禁止建设';
   if (land.buffer) return '请保留河岸缓冲带';
   const occupant = index.occupancy.get(key(c));
   if (occupant && occupant.id !== ignoredBuilding) return '与建筑占地重叠';

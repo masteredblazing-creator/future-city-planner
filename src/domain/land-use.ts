@@ -10,7 +10,7 @@ export function landUse(index: CityIndex, simulation: CityAssessment) {
   for (let y=0;y<index.world.size;y++) for (let x=0;x<index.world.size;x++) {
     const c={x,y};
     const land=landAt(c,index.world.size);
-    if (land.terrain==='water'||land.buffer) continue;
+    if (land.terrain==='water'||land.buffer||land.reserve) continue;
     buildable++;
     const kind=index.occupancy.get(key(c))?.kind;
     if (kind==='school_local') schools++;

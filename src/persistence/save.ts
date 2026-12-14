@@ -35,6 +35,7 @@ export function encode(city: City): string {
     })),
     roads: city.roads.filter((r) => !r.locked).map(({ x, y }) => ({ x, y })),
     bridges: city.bridges.map(({ siteId, paid }) => ({ siteId, paid })),
+    ...(city.steadyDays !== undefined ? {steadyDays:city.steadyDays} : {}),
     day: city.day, completed: city.completed, previousResidents: city.previousResidents,
     residents: Object.fromEntries(city.buildings.filter((b) => BUILDINGS[b.kind].residents > 0)
       .map(({ id, residents }) => [id, residents])),
@@ -103,6 +104,10 @@ export function decode(raw: string, mode: Mode = 'challenge', spatial?: true): C
   if (data.day === 0 && previousResidents !== null) throw new Error('回合记录与天数不符');
   city = { ...city, day: data.day, completed: data.completed, previousResidents,
     buildings: city.buildings.map((building) => ({ ...building, residents: residents[building.id] ?? 0 })) };
+  if (world.id.startsWith('field-') && data.steadyDays !== undefined) {
+    if (!integer(data.steadyDays) || data.steadyDays<0 || data.steadyDays>Math.min(city.day,3)) throw new Error('稳定天数异常');
+    city={...city,steadyDays:data.steadyDays};
+  }
   if (city.completed && !assessCity(city).task.ready) throw new Error('通关记录与规划状态不符');
   return city;
 }

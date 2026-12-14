@@ -12,6 +12,7 @@ export interface Bridge {
 export interface City {
   readonly mode: Mode;
   readonly day: number;
+  readonly steadyDays?: number;
   readonly completed: boolean;
   readonly previousResidents: Readonly<Record<string, number>> | null;
   readonly budget: number;

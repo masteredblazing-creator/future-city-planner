@@ -1,3 +1,4 @@
+import { expedition, FIELD_SIZE } from '../../content/expedition.ts';
 import { landAt } from '../../domain/map/grid.ts';
 
 const surfaces = new Map<number,HTMLCanvasElement>();
@@ -22,6 +23,7 @@ export function landscape(size:number) {
   const ctx=surface.getContext('2d')!;
   const image=ctx.createImageData(width,height);
   const data=image.data;
+  const climate=size===FIELD_SIZE ? expedition?.id : undefined;
   const lots=Array.from({length:size},(_,y)=>Array.from({length:size},(_,x)=>landAt({x,y},size)));
   for(let j=0;j<height;j++){
     const reach=Math.min(2*j+1,width-2*j-1);
@@ -35,10 +37,27 @@ export function landscape(size:number) {
       const fine=field(i/4,j/2)-.5;
       const light=grain*21+fine*15+patch*11+broad*24;
       let r=134+light+patch*13,g=163+light,bv=94+light*.7;
+      if (climate==='snow') {r=204+light;g=222+light;bv=233+light;}
+      if (climate==='rain') {r-=35;g-=7;bv+=24;}
+      if (climate==='plain') {r+=25;g+=8;}
+      if (land.reserve) {
+        const ripples=Math.sin(j*.92+patch*6)*9;
+        if(climate==='plain'){
+          const crop=light+Math.sin((i+2*j)*.59)*14;
+          r=208+crop;g=175+crop;bv=84+crop;
+        } else if(climate==='rain'){
+          r=54+light;g=130+light+ripples;bv=124+light+ripples;
+        } else {
+          const stone=114+light+Math.round(field(i/21,j/18)*6)*14-50;
+          r=stone;g=stone+3;bv=stone+8;
+          if(climate==='snow'){r-=45;g-=9;bv+=17;}
+        }
+      }
       if(land.buffer){
         r=102+light;g=146+light;bv=79+light;
         if(land.terrain==='sand'){ r=201+light;g=182+light;bv=131+light; }
       }
+      if(climate==='snow' && land.buffer){r=152+light;g=184+light;bv=193+light;}
       if(land.terrain==='water'){
         const distance=Math.min(
           lots[b][a-1]?.terrain==='water'?2:x-a,
@@ -61,6 +80,25 @@ export function landscape(size:number) {
     }
   }
   ctx.putImageData(image,0,0);
+  if(climate==='ridge') {
+    // Bake lit rock faces back to front, keeping the silhouette within the reserved ridge.
+    for(let depth=0;depth<2*size;depth++) for(let a=0;a<size;a++) {
+      const b=depth-a;
+      if(!lots[b]?.[a]?.reserve) continue;
+      const cx=width/2+(a-b)*32,cy=(depth+1)*16;
+      const inner=lots[b-1]?.[a]?.reserve && lots[b]?.[a-1]?.reserve;
+      const h=(inner?27:8)+hash(a,b)*15;
+      const top=cx-8+hash(b,a)*17;
+      for(let i=0;i<5;i++) {
+        const x=cx-30+i*12;
+        ctx.fillStyle=['#bfb8a7','#d6cebc','#a39b8b','#706f68','#525b5c'][i];
+        ctx.beginPath();ctx.moveTo(top,cy-h);
+        ctx.lineTo(x,cy+14-Math.abs(x-cx)*.48);
+        ctx.lineTo(x+12,cy+14-Math.abs(x+12-cx)*.48);
+        ctx.closePath();ctx.fill();
+      }
+    }
+  }
   surfaces.set(size,surface);
   return surface;
 }
@@ -74,7 +112,7 @@ export function canopy(ctx:CanvasRenderingContext2D, height:number, seed:number)
   ellipse(height*.54,height*.22,height*.8,radius*.58,'#192f4052',.36);
   ellipse(height*.62,height*.25,height*.6,radius*.44,'#152f3b44',.36);
   ctx.fillStyle='#544534';ctx.fillRect(-.78,-height*.85,1.55,height);
-  const colors=seed===21?['#244535','#3e6635','#72913a','#aacc55','#d1e578']:
+  const colors=expedition?.id==='snow'?['#22434e','#355962','#79969c','#bfd2dc','#eff9ff']:seed===21?['#244535','#3e6635','#72913a','#aacc55','#d1e578']:
     ['#153c34','#23543b','#477d40','#79a848','#b3d765'];
   for(let n=0;n<40;n++){
     const u=hash(n,seed)*2-1,v=hash(seed,n)*2-1;

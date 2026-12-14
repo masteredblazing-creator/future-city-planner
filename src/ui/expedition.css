@@ -1,0 +1,30 @@
+.field-book {
+  margin:auto; width:min(650px,94vw); max-height:88dvh; padding:clamp(16px,3vw,30px);
+  color:#193e35; background:linear-gradient(145deg,#f7faeeef,#dae8d9f7);
+  border:1px solid white; border-radius:26px; box-shadow:0 25px 80px #13292160;
+  text-align:left; white-space:normal;
+}
+.field-book::backdrop { background:#132f2b66; backdrop-filter:blur(8px) }
+.field-book h2 {font-size:25px; margin:8px 0}
+.field-book p,.field-goals p {font-size:13px;line-height:1.65;margin:9px 0}
+.field-book small,.field-goals small {font-size:11px;line-height:1.6;color:#486653}
+.mode-switch .field-book .field-close {float:right;color:#1d473c;background:#fff9}
+.field-grid {display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:20px 0}
+.field-grid canvas {width:68px;height:68px;border-radius:14px}
+.mode-switch .field-grid a {display:flex;align-items:center;gap:12px;white-space:normal;
+  padding:12px;border-radius:19px;background:#ffffff95;color:#23493f;border:1px solid white;transition:.2s}
+.mode-switch .field-grid a:hover {background:white;transform:translateY(-2px)}
+.field-grid h3 {margin:5px 0;font-size:16px}
+.field-grid span {font-size:11px}
+.field-goals {padding:14px;border-radius:18px;background:#f4f9e9d9;color:#244438;margin:0 0 12px;text-align:left}
+.field-goals h3 {font-size:18px;margin:4px 0;color:#184538}
+.field-goals div {display:flex;justify-content:space-between;gap:4px;padding:5px 0;font-size:12px;border-bottom:1px solid #203b301a;color:#894520}
+.field-goals .met,.field-goals a {color:#166442}
+.field-goals a {font-weight:700}
+@media(max-width:610px){
+  .field-grid {grid-template-columns:1fr;margin:12px 0;gap:6px}
+  .field-grid canvas {width:52px;height:52px}
+  .mode-switch .field-grid a {padding:7px}
+  .topbar .mode-switch>button,.topbar .mode-switch>a {font-size:11px;padding-inline:5px}
+}
+@media(max-width:390px){.topbar:has(.mode-switch> :nth-child(4)) .brand-mark {display:none}}

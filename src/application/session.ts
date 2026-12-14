@@ -7,13 +7,24 @@ import { advanceCity, assessCity } from '../domain/simulation.ts';
 import { encode, loadSave, saveKey, spatialSaveKey } from '../persistence/save.ts';
 import type { Mode } from '../content/worlds.ts';
 
+import { expedition } from '../content/expedition.ts';
+import { medalKey, mission } from '../domain/mission.ts';
+
 export type Tool = 'select' | 'road' | 'bridge' | 'demolish' | BuildingId;
 type StoragePort = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function createSession(storage?: StoragePort, mode: Mode = 'challenge', spatial?: true) {
   const loaded = storage ? loadSave(storage, mode, spatial) : { city: initialCity(mode,spatial), status: '本地存档不可用', blocked:false };
   const index = deriveCity(loaded.city);
-  let state = {
+  const level=mode==='free' && spatial ? expedition : undefined;
+  let best=0;
+  if(level) {
+    try {
+      const saved=Number(storage?.getItem(medalKey(level)));
+      if([1,2,3].includes(saved)) best=saved;
+    } catch { /* memory only */ }
+  }
+  let state = { best,
     city: loaded.city, index, simulation: assessCity(loaded.city, index), tool: 'select' as Tool,
     facing: 0 as Facing, selection: null as Cell | null, notice: '',
     saveStatus: loaded.status, canUndo: false, canRedo: false, zoom: 1,
@@ -28,17 +39,23 @@ export function createSession(storage?: StoragePort, mode: Mode = 'challenge', s
   }
 
   function updateCity(city: City, notice: string, selection = state.selection) {
+    const index = deriveCity(city);
+    const simulation=assessCity(city,index);
+    const award=level && city.previousResidents ? mission(level,city,simulation).stars : 0;
+    const improved=award>best;
+    best=Math.max(best,award);
     let saveStatus = loaded.blocked ? loaded.status : '本地存档不可用';
     if (storage && !loaded.blocked) {
       try {
         storage.setItem(spatial ? spatialSaveKey(mode) : saveKey(mode), encode(city));
+        if(level && best) storage.setItem(medalKey(level),String(best));
         saveStatus = '已保存至本机';
       } catch {
         saveStatus = '本地写入失败';
       }
     }
-    const index = deriveCity(city);
-    publish({ city, index, simulation: assessCity(city, index), canUndo: back.length > 0, canRedo: forward.length > 0,
+    if (improved) notice='获得「'+level?.medal+'」 · '+best+' 星';
+    publish({ city, best, index, simulation, canUndo: back.length > 0, canRedo: forward.length > 0,
       notice, saveStatus, selection });
   }
 
@@ -72,7 +89,11 @@ export function createSession(storage?: StoragePort, mode: Mode = 'challenge', s
       return { ...result, city };
     },
     advanceDay() {
-      const city = advanceCity(state.city, state.simulation);
+      let city = advanceCity(state.city, state.simulation);
+      if(level) {
+        const ready=mission(level,city,assessCity(city)).ready;
+        city={...city,steadyDays:ready?Math.min(3,(state.city.steadyDays??0)+1):0};
+      }
       saveAction(city, `第 ${city.day} 天模拟完成`);
     },
     submitPlan() {

@@ -7,5 +7,10 @@ import './styles.css';
 import './glass.css';
 
 import { browserStorage } from './persistence/browser.ts';
+import { startExpedition } from './content/worlds.ts';
+import { levels } from './content/expedition.ts';
+const requested = new URLSearchParams(location.search).get('campaign');
+const field = levels.find(level=>level.id===requested);
+if (field) startExpedition(field);
 const session = createSession(browserStorage(), 'free', true);
 createRoot(document.getElementById('root')!).render(<Workbench session={session} artTrial={{architecture,spatialArchitecture}} />);

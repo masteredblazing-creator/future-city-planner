@@ -72,10 +72,25 @@ export const WORLDS = {
     roads: [...new Map(streets.map((c) => [key(c), c])).values()].map((c): Road => ({ ...c, locked: true, paid: 0 })) },
 };
 
+import { FIELD_SIZE, selectField, type Level } from './expedition.ts';
+
+// Only invoked at bootstrap in the dedicated spatial document, before loading its save.
+export function startExpedition(level:Level) {
+  selectField(level);
+  WORLDS.free = {
+    id:'field-v1-'+level.id, name:level.name, size:FIELD_SIZE, budget:240, day:0, sites:freeSites,
+    buildings:[seed('village','home_row',10,19,0,10),
+      {...seed('village-market','shop_local',12,18,0),expanded:true}],
+    roads:[...row(20,6,16),...row(20,21,33)].map(c=>({...c,locked:true,paid:0})),
+  };
+}
+
 export function districtAt(c: Cell, mode: Mode) {
   const land = landAt(c, WORLDS[mode].size);
   if (land.terrain === 'water') return '河流';
   if (land.buffer) return '河岸缓冲带';
+  if (land.reserve) return land.reserve;
+  if (WORLDS[mode].size===FIELD_SIZE) return c.x<18?'西岸':'东岸';
   if (mode === 'challenge') return c.x <= 7 ? '西岸街区' : '东岸街区';
   const band = c.y < 14 ? 0 : c.y < 26 ? 2 : 4;
   return DISTRICTS[band + Number(c.x >= 18)].name;

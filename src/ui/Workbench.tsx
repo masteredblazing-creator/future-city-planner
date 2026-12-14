@@ -44,6 +44,8 @@ const buildingTypes = {
   school_local: '公共教育设施', park_local: '公共绿地',
 };
 const directionNames = { north: '北', east: '东', south: '南', west: '西' };
+import { FieldMenu, Objectives } from './Expedition.tsx';
+import { expedition } from '../content/expedition.ts';
 const terrainNames = { grass: '自然草地', sand: '沙地', water: '河流' };
 
 function Connection({ active, children }: { active: boolean; children: string }) {
@@ -191,15 +193,15 @@ function Inspector({ state, session }: { state: SessionState; session: Session }
     const site = bridgeSiteAt(selected, state.index.world.sites);
     return <>
       <div className="inspector-symbol"><Icon name={road ? 'road' : land.terrain === 'water' ? 'river' : 'map'} size={28} /></div>
-      <h3>{road ? roadShape(road.mask) : land.buffer ? '河岸缓冲带' : terrainNames[land.terrain]}</h3>
+      <h3>{road ? roadShape(road.mask) : land.buffer ? '河岸缓冲带' : land.reserve ?? terrainNames[land.terrain]}</h3>
       <p className="coordinate">地块 {selected.x}, {selected.y} · {districtAt(selected, state.city.mode)}</p>
       <h4>{road ? '道路参数' : '建设条件'}</h4>
       <dl>
-        <div><dt>基础地形</dt><dd>{terrainNames[land.terrain]}</dd></div>
+        <div><dt>基础地形</dt><dd>{land.reserve ?? (expedition?.id==='snow' && land.terrain!=='water'?'雪地':terrainNames[land.terrain])}</dd></div>
         {road ? <><div><dt>道路类型</dt><dd>基础道路</dd></div>
           <div><dt>建设成本</dt><dd>{ROAD_COST} 点</dd></div>
           <div><dt>相邻连接</dt><dd>{[...road.neighbors.keys()].map((d) => directionNames[d]).join('、') || '无'}</dd></div></>
-          : <><div><dt>可建设</dt><dd>{land.terrain === 'water' || land.buffer ? '否' : '是'}</dd></div>
+          : <><div><dt>可建设</dt><dd>{land.terrain === 'water' || land.buffer || land.reserve ? '否' : '是'}</dd></div>
             <div><dt>河岸缓冲带</dt><dd>{land.buffer ? '是' : '否'}</dd></div>
             <div><dt>占用状态</dt><dd>未占用</dd></div></>}
         {site && <div><dt>候选桥位</dt><dd>{site.name}</dd></div>}
@@ -344,11 +346,12 @@ export function Workbench({ session, switchMode, artTrial }: {
         <div><p>{isPreview ? '开发试玩' : '城市规划师'}</p><h1>未来之城</h1></div>
       </div>
       <nav className="mode-switch" aria-label="游戏模式">
-        {artTrial ? <button type="button" aria-pressed="true" onClick={() => scene.current?.visitDistrict(D3_REGION.center)}>{state.city.spatial ? 'D3.2 空间规划试验' : 'D3 市心滨河测试区'}</button> : <>
+        {expedition ? <a href="./">返回首页</a> : artTrial ? <button type="button" aria-pressed="true" onClick={() => scene.current?.visitDistrict(D3_REGION.center)}>{state.city.spatial ? 'D3.2 空间规划试验' : 'D3 市心滨河测试区'}</button> : <>
           <button type="button" aria-pressed={!free} onClick={() => switchMode?.('challenge')}>首关挑战</button>
           <button type="button" aria-pressed={free} onClick={() => switchMode?.('free')}>自由规划</button>
           {import.meta.env.MODE === 'pages' && <a href="./spatial-d32.html">空间规划</a>}
         </>}
+        {(expedition || import.meta.env.MODE==='pages' || import.meta.env.DEV) && <FieldMenu state={state}/>}
       </nav>
       <div className="resources">
         <div className={`resource budget ${state.city.budget < ROAD_COST ? 'low-budget' : ''}`}><span className="resource-icon"><Icon name="money" /></span>
@@ -402,7 +405,7 @@ export function Workbench({ session, switchMode, artTrial }: {
         <button type="button" className="school-layer-toggle" aria-pressed={layer === 'school'} onClick={() => toggleLayer('school')}>
           <Icon name="school" size={15} />学校图层
         </button>
-        {free && <select aria-label="定位街区" className="district-select" defaultValue="" onChange={(event) => {
+        {free && !expedition && <select aria-label="定位街区" className="district-select" defaultValue="" onChange={(event) => {
           const district = DISTRICTS.find(({ name }) => name === event.target.value);
           if (district) scene.current?.visitDistrict(district.center);
           else scene.current?.resetView();
@@ -410,7 +413,8 @@ export function Workbench({ session, switchMode, artTrial }: {
         }}><option value="">定位街区</option>{DISTRICTS.map(({ name }) => <option key={name}>{name}</option>)}</select>}
         <LayerExplanation state={state} layer={layer} />
         <div className="legend" aria-label="地形图例">
-          <span><i className="swatch grass"/>草地</span>
+          <span><i className="swatch grass"/>{expedition?.id==='snow'?'雪地':'草地'}</span>
+          {expedition && <span><i className="swatch" style={{background:expedition.color}}/>{expedition.reserve}</span>}
           <span><i className="swatch sand"/>沙地</span>
           <span><i className="swatch water"/>河流</span>
           <span><i className="swatch buffer"/>缓冲带</span>
@@ -429,6 +433,7 @@ export function Workbench({ session, switchMode, artTrial }: {
         </div>
         <InspectorSwitch analysis={analysis} change={setAnalysis} />
         <div className="inspector-content" key={state.selection ? key(state.selection) : active.id}>
+          {!state.selection && <Objectives state={state}/>}
           {showStudy && <StudyPanel state={state} layer={layer} change={toggleLayer} />}
           {analysis ? <>{state.city.spatial && <LandUsePanel state={state} />}<CityPanel state={state} report={() => setReview('evaluation')} submit={() => {
             if (session.submitPlan()) setReview('evaluation');

@@ -101,6 +101,8 @@ export function CityPanel({ state, report, submit }: {
   </div>;
 }
 
+import { Objectives } from './Expedition.tsx';
+import { expedition } from '../content/expedition.ts';
 function RoundReview({ state }: { state: SessionState }) {
   const { city, simulation: now } = state;
   const before = useMemo(() => assessPreviousRound(city), [city]);
@@ -187,12 +189,12 @@ export function CityReview({ state, mode, close, restart }: {
   return <dialog className="city-review" ref={dialog} aria-labelledby="city-review-title"
     onCancel={(event) => { event.preventDefault(); event.stopPropagation(); close(); }}>
     <header className="review-header">
-      <div><p>{state.index.world.name}</p><h2 id="city-review-title">{isRestart ? (state.city.mode === 'free' ? '重新开始自由规划' : '重新开始首关') : isRound ? `第 ${state.city.day} 天 · 城市运行结果`
+      <div><p>{state.index.world.name}</p><h2 id="city-review-title">{isRestart ? (expedition ? '重开本关 · 保留勋章' : state.city.mode === 'free' ? '重新开始自由规划' : '重新开始首关') : isRound ? `第 ${state.city.day} 天 · 城市运行结果`
         : state.city.completed ? '首关完成 · 规划评价' : '城市规划评价'}</h2></div>
       <button type="button" className="icon-button" aria-label="关闭报告" autoFocus onClick={close}><Icon name="close" size={18} /></button>
     </header>
     <div className="review-body">{mode && (isRestart ? <p className="review-note">重新开始会清除本局建设和回合进度，并以初始地图覆盖当前存档。</p>
-      : isRound ? <RoundReview state={state} /> : <EvaluationReview state={state} />)}</div>
+      : isRound ? <><Objectives state={state}/><RoundReview state={state} /></> : <EvaluationReview state={state} />)}</div>
     <footer className="review-footer">
       {isRestart && <button type="button" className="secondary-action restart-confirm" onClick={() => { restart(); close(); }}>确认重开</button>}
       <button type="button" className="primary-action" onClick={close}>返回工作台</button>

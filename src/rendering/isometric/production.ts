@@ -36,7 +36,7 @@ export function productionMap(index: CityIndex, spatial = false): MapArt {
     details(ctx) {
       {
         // Removable paving on the buffer's landward edge. Bridge approaches retain the full deck and road width.
-        const large=index.world.size===40;
+        const large=index.world.size>=40;
         for (let y=0;y<(large?33:20);y++) for (const x of large?[17,20]:[8,11]) {
           if (index.network.has(key({x,y})) || !landAt({x,y},index.world.size).buffer) continue;
           const side=x<index.world.size/2 ? .23 : .53;
@@ -138,7 +138,7 @@ export function vegetation(index: CityIndex) {
       continue;
     }
     const land = landAt(c,index.world.size);
-    if (index.occupancy.has(id) || land.terrain === 'water') continue;
+    if (land.reserve || index.occupancy.has(id) || land.terrain === 'water') continue;
     const adjacent = DIRECTIONS.some((direction) => {
       const neighbor = add(c,STEPS[direction]);
       return index.occupancy.has(key(neighbor)) || index.network.has(key(neighbor));

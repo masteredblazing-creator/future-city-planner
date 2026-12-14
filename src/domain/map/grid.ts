@@ -1,3 +1,5 @@
+import { expedition, FIELD_SIZE, protectedZone } from '../../content/expedition.ts';
+
 export interface Cell {
   readonly x: number;
   readonly y: number;
@@ -31,11 +33,13 @@ export function inside({ x, y }: Cell, size: number = SIZE): boolean {
   return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < size && y < size;
 }
 
-export function landAt({ x, y }: Cell, size: number = SIZE): { terrain: Terrain; buffer: boolean } {
-  if (size === FREE_SIZE) {
+export function landAt({ x, y }: Cell, size: number = SIZE): { terrain: Terrain; buffer: boolean; reserve?: string } {
+  if (size >= FREE_SIZE) {
     const edge = y >= 38 ? 23 : y >= 35 ? 21 : y >= 33 ? 20 : 19;
     if (x >= 18 && x <= edge) return { terrain: 'water', buffer: false };
     const buffer = x === 17 || x === edge + 1;
+    if (!buffer && size === FIELD_SIZE && expedition && protectedZone(x,y,expedition))
+      return { terrain:'grass', buffer:false, reserve:expedition.reserve };
     return { terrain: buffer && y >= 26 ? 'sand' : 'grass', buffer };
   }
   if (x === 9 || x === 10) return { terrain: 'water', buffer: false };
