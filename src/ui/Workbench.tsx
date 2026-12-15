@@ -18,6 +18,7 @@ import { assessCity } from '../domain/simulation.ts';
 import { LayerExplanation, StudyPanel } from './StudyPanel.tsx';
 import { LandUsePanel } from './LandUsePanel.tsx';
 
+import { MotionButton } from './Atlas.tsx';
 import { inStudio, StudioControls, StudioScore } from './Studio.tsx';
 type WorkbenchTool = Tool | 'browse';
 const tools: { id: WorkbenchTool; name: string; icon: IconName; cost?: number }[] = [
@@ -473,6 +474,7 @@ export function Workbench({ session, switchMode, artTrial }: {
         <button type="button" className="secondary-action" onClick={() => setReview('restart')}>重开<span className="restart-suffix">{free ? '规划' : '首关'}</span></button>
       </div>
       <div className="view-controls">
+          {artTrial?.spatialArchitecture && <MotionButton/>}
         <button className="icon-button" onClick={() => scene.current?.stepZoom(1 / 1.2)} aria-label="缩小"><Icon name="minus" size={17}/></button>
         <output aria-label="地图缩放">{Math.round(state.zoom * 100)}%</output>
         <button className="icon-button" onClick={() => scene.current?.stepZoom(1.2)} aria-label="放大"><Icon name="plus" size={17}/></button>

@@ -1,4 +1,5 @@
-import {useRef} from 'react';
+import {isPlaying,setPlaying} from '../rendering/phaser/life.ts';
+import {useRef,useState} from 'react';
 import {levels,type Level} from '../content/expedition.ts';
 import {chapters,studioKey} from '../domain/experiment.ts';
 import {browserStorage} from '../persistence/browser.ts';
@@ -10,6 +11,13 @@ import {defenseKey} from '../domain/defense.ts';
 import {Icon} from './Icon.tsx';
 import './studio.css';
 
+export function MotionButton(){
+  const [on,setOn]=useState(isPlaying);
+  const label=on?'暂停街景':'播放街景';
+  return <button type="button" className="icon-button life-switch" aria-label={label} title={label} onClick={()=>{setPlaying(!on);setOn(!on);}}>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d={on?'M3 2H6V14H3ZM10 2H13V14H10Z':'M3 1L14 8L3 15Z'}/></svg>
+  </button>;
+}
 export const chapterURL=(level:Level)=>'?lab='+level.id;
 export function Landscape({level}:{level:Level}){
   const {id}=level;
@@ -48,7 +56,7 @@ export function Atlas({session,art}:{session:Session;art:ArtTrial}){
   return <main className="atlas">
     <div className="atlas-city"><MapCanvas session={session} controller={scene} surround={bg} feedback={()=>{}} layer="none" artTrial={art}/></div>
     <header><strong><Icon name="logo" size={30}/> 城市规划师</strong>
-      <nav><a href="?lab=free">自由探索</a><button onClick={()=>guide.current?.showModal()}>玩法与依据</button></nav></header>
+      <nav><MotionButton/><a href="?lab=free">自由探索</a><button onClick={()=>guide.current?.showModal()}>玩法与依据</button></nav></header>
     <section className="atlas-title">
       <div className="atlas-label">城市规划实验室　 /　 01 — 04</div>
       <h1>未来之城<span>。</span></h1>
@@ -66,6 +74,7 @@ export function Atlas({session,art}:{session:Session;art:ArtTrial}){
       <small>方法与边界</small><h2>在同一座城里做对照实验</h2>
       <p>先预测，再选择建筑和位置。看不懂地图时试试「看选址建议」。点击运行一天，观察居民搬迁。改变一处设施，比较常态和压力下谁还能得到服务。</p>
       <p>拖动地图平移，滚轮或加减按钮调整视野。选择建筑后按 R 或点旋转，入口要朝向道路。点撤销可退回上一步。重开只清除本关建设进度。</p>
+      <p>街上的车和行人抽样展示通勤和就学路线。看看桥上有多少车，再进入山地关，试试封桥后谁还能到达目的地。暂停街景可定格观察。</p>
       <p>每关连续三次结算达标获得勋章。每关独立保存在当前浏览器。切换设备不会同步。</p>
       <p>灵感来源　<a href="https://mcharg.upenn.edu/book" target="_blank" rel="noreferrer">麦克哈格《设计结合自然》</a>，以场地约束引导选址。<a href="https://www.ciria.org/CIRIA/CIRIA/Item_Detail.aspx?iProductCode=C753" target="_blank" rel="noreferrer">CIRIA《可持续排水系统手册》</a>，启发分区调蓄实验。</p>
       <p>模拟把道路抽象为网格，按最短路和剩余容量分配服务。就学以居民服务当量计。所有阈值、预算和水量点数均为教学假设，不能用于工程设计。</p>

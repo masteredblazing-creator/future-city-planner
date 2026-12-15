@@ -28,6 +28,21 @@ function readings(state:SessionState,out:Outcome) {
   return [['指标','平日',chapter.event],...rows,['未获学位',String(s.population-s.school.served),String(s.population-out.school.served)]];
 }
 
+function StreetReport({state,out}:{state:SessionState;out:Outcome}){
+  const base=state.simulation;
+  const plain=expedition!.id==='plain';
+  const after=plain?assessCity(advanceCity(state.city,base)):out;
+  function crossing(flow:Pick<Outcome,'jobs'>){
+    return flow.jobs.journeys.reduce((n,j)=>n+(j.path.some(id=>state.index.network.get(id)?.kind==='bridge')?j.count:0),0);
+  }
+  const load=(s:Pick<Outcome,'jobs'>)=>Math.round((s.jobs.traffic[0]?.load??0)*100)+'%';
+  return <details className="street-report">
+    <summary>街头观察　跨桥通勤 {crossing(base)} → {crossing(after)} 人</summary>
+    <p>从今天到{plain?'次日预测':chapters[expedition!.id].event}，成功通勤 {base.jobs.employed} → {after.jobs.employed} 人，最忙路段的负荷率 {load(base)} → {load(after)}。</p>
+    <p>负荷率用经过路段的通勤人数除以通行容量。{after.jobs.employed<base.jobs.employed?'车少了也可能是因为有人到不了工作地点。':'如果住处和岗位在同一岸，跨桥需求会怎样变化？'}</p>
+    <p>车辆代表通勤，行人代表就学服务和同一格内的短途通勤。按人数抽样、双向循环，最多显示 96 个符号。速度随路线最高负荷变化，仅作示意。{plain?'运行一天后可观察变化。':'点「定位受影响街区」切换到压力情景。'}</p>
+  </details>;
+}
 function diagnosis(state:SessionState,out:Outcome) {
   const id=expedition!.id;
   if(out.ready)return '本次达标。保持布局，继续运行至连续 3 天。';
@@ -125,7 +140,10 @@ export function StudioControls({session,state,scene,surround,choose,report,close
     const cells=out.closed.length?out.closed.map(x=>({x,y:20})):out.affected;
     scene.current?.showPlan(cells,0xd54b25);
     setHint(out.closed.length?'红色 · 积水断路':cells.length?'红色 · 缺少服务的住宅':'现有住户均有服务');
-  },[overlay,out,scene]);
+    const view=scene.current;
+    view?.setTraffic(l.id==='plain'?assessCity(advanceCity(state.city,state.simulation)):out);
+    return ()=>view?.setTraffic();
+  },[overlay,out,scene,l,state.city,state.simulation]);
   return <>
     <div className="studio-controls">
       {hint && <strong>{hint}</strong>}
@@ -151,6 +169,7 @@ export function StudioControls({session,state,scene,surround,choose,report,close
         <StudioScore state={state}/>
         {out.stars>0 && (page||report) && <Defense city={state.city}/>}
         <p className="explain">{c.lesson}</p>
+        <StreetReport state={state} out={out}/>
         <button onClick={dismiss}>返回街区</button>
         <button className="alt" onClick={inspect}>定位受影响街区</button>
         <button className="alt" onClick={()=>{

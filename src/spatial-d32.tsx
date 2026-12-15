@@ -24,6 +24,9 @@ const session = createSession(atlas?undefined:sandbox, 'free', true);
 if(atlas){
   session.commit({type:'bridge',cell:{x:18,y:8}});
   session.commit({type:'bridge',cell:{x:18,y:20}});
+  session.commit({type:'build',kind:'shop_local',anchor:{x:14,y:5},facing:3});
+  session.commit({type:'build',kind:'home_row',anchor:{x:22,y:7},facing:0});
+  for(let day=0;day<4;day++)session.advanceDay();
 }
 if(lab==='free')document.body.dataset.explore='true';
 if(lab) document.title='未来之城 · '+(field?.name??'城市规划实验室');

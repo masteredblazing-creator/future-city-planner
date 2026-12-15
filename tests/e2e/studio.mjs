@@ -22,6 +22,18 @@ try{
     await page.goto(base+'spatial-d32.html?lab=atlas');
     await page.locator('.map-canvas canvas').waitFor();
     if(i===0||i===2)await shot('atlas'+i);
+    if(i===0){
+      const frame=()=>page.screenshot({clip:{x:600,y:170,width:510,height:300}});
+      const start=await frame();
+      await page.waitForTimeout(750);
+      assert.ok(!start.equals(await frame()),'city flyover should move');
+      await click('暂停街景');
+      await page.waitForTimeout(400);
+      const paused=await frame();
+      await page.waitForTimeout(350);
+      assert.ok(paused.equals(await frame()),'city flyover should freeze');
+      await click('播放街景');
+    }
     await page.locator('.atlas-cards a').nth(i).click();
     await page.locator('.map-canvas canvas').waitFor();
     await page.locator('.prediction').first().click();

@@ -12,6 +12,8 @@ import { roadStroke } from '../../domain/roads/network.ts';
 import { ART_ORIGIN, BRIDGE_ART, MAP_ORIGIN, bridgeDeckTile, paintBridge, paintMap } from '../isometric/illustration.ts';
 import architecture from '../isometric/architecture.webp?inline';
 import { pickCell, project, tileCenter, tileCorners } from '../isometric/projection.ts';
+import { animateCity } from './life.ts';
+import type { Movement } from '../isometric/journeys.ts';
 import { D3_REGION, PRODUCTION_SHEET, SPATIAL_SHEET, productionFrame, type ArtTrial } from '../isometric/assets.ts';
 import { BRIDGE_TEXTURE, paintPlant, paintProductionBridge, PLANT_FRAME, PLANTS, productionMap, vegetation } from '../isometric/production.ts';
 
@@ -53,6 +55,8 @@ export class PlanningScene extends Phaser.Scene {
   private studyRoutes!: Phaser.GameObjects.Graphics;
   private studyLayer: StudyLayer = 'none';
   private ghost!: Phaser.GameObjects.Image;
+  private refreshLife?:ReturnType<typeof animateCity>;
+  setTraffic(flow?:Movement){this.refreshLife?.(flow,false);}
   private structures = new Map<string, Phaser.GameObjects.Image>();
   private grid?: Phaser.GameObjects.Graphics;
   private bridgeGhosts: Phaser.GameObjects.Image[] = [];
@@ -124,6 +128,7 @@ export class PlanningScene extends Phaser.Scene {
                   return building.id !== before.id || building.kind !== before.kind || building.facing !== before.facing || building.expanded !== before.expanded
                     || key(building.anchor) !== key(before.anchor);
                 })))) this.drawCity();
+        this.refreshLife?.(next.simulation);
       }
       if (next.city !== previous.city || next.selection !== previous.selection) this.drawStudyLayer();
       if (next.tool !== previous.tool) this.gesture = null;
@@ -138,13 +143,14 @@ export class PlanningScene extends Phaser.Scene {
       this.structures.clear();
     });
     this.drawCity();
+    if(this.trial?.spatialArchitecture)this.refreshLife=animateCity(this,this.session,this.structures,!!this.game.canvas.closest('.atlas'));
     this.drawStudyLayer();
     this.fitMap();
     if (this.trial) {
       const oldTown = new URLSearchParams(window.location.search).get('view') === 'oldtown';
       this.visitDistrict(oldTown ? DISTRICTS[0].center : D3_REGION.center);
       if (oldTown) this.stepZoom(1.65);
-      if(new URLSearchParams(location.search).get('lab')==='atlas'){
+      if(this.game.canvas.closest('.atlas')){
         this.visitDistrict({x:10,y:13});
         this.stepZoom(1.6);
       }

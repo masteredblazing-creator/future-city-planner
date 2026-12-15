@@ -81,3 +81,8 @@
   .studio-controls strong{font-size:11px;padding:0}
 }
 @media(max-height:540px) and (orientation:landscape){.studio-controls{bottom:4px}.studio-work .map-feedback{display:none}}
+.atlas nav .life-switch{display:grid;place-items:center;color:white;width:38px;height:38px;padding:0}
+.atlas-city:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 80% 25%,#ffdd8452,transparent 43%),linear-gradient(130deg,transparent 50%,#aecbeb26);mix-blend-mode:soft-light}
+.street-report{border-block:1px solid #53796940;padding:12px 0;margin-bottom:14px;font-size:14px}
+.street-report summary{font-weight:700;cursor:pointer}
+@media(max-width:420px){.atlas nav{gap:6px}.atlas nav .life-switch{width:32px;height:32px}.atlas header{gap:4px}.atlas header strong svg{display:none}}

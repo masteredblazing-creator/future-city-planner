@@ -43,17 +43,29 @@ function footprintDistance(a: readonly Cell[], b: readonly Cell[]) {
   return Math.min(...a.flatMap((x) => b.map((y) => Math.abs(x.x - y.x) + Math.abs(x.y - y.y))));
 }
 
+// Preserve the actual split assignments so animations never infer trips from proximity.
+export interface Journey {
+  from:string; to:string; path:readonly string[]; count:number;
+  origin:Cell; destination:Cell;
+}
+function journey(home:Facility,to:Facility,path:string[],count:number):Journey{
+  return {from:home.building.id,to:to.building.id,path,count,
+    origin:home.footprint.entrance,destination:to.footprint.entrance};
+}
+
 export function allocateSchools(access: Access) {
+  const journeys:Journey[]=[];
   const assigned = new Map<string, number>();
   const used = new Map<string, number>();
   const pairs = access.homes.flatMap((home) => home.schoolRoutes.filter((route) => route.distance <= SCHOOL_RANGE)
     .map((route) => ({ home, ...route })));
   pairs.sort((a, b) => a.distance - b.distance || a.to.building.id.localeCompare(b.to.building.id)
     || a.home.building.id.localeCompare(b.home.building.id));
-  for (const { home, to } of pairs) {
+  for (const { home, to, path } of pairs) {
     const served = assigned.get(home.building.id) ?? 0;
     const seats = used.get(to.building.id) ?? 0;
     const count = Math.min(home.building.residents - served, to.definition.students - seats);
+    if(count>0) journeys.push(journey(home,to,path,count));
     assigned.set(home.building.id, served + count);
     used.set(to.building.id, seats + count);
   }
@@ -76,10 +88,11 @@ export function allocateSchools(access: Access) {
   const schools = new Map(access.schools.map(({ building, definition, access }) => [building.id, {
     served: used.get(building.id) ?? 0, capacity: definition.students, connected: access !== null,
   }]));
-  return { homes, schools, total, served, ratio: total ? served / total : null };
+  return { journeys, homes, schools, total, served, ratio: total ? served / total : null };
 }
 
 export function allocateJobs(access: Access, network: CityIndex['network']) {
+  const journeys:Journey[]=[];
   const demandByHome = new Map(access.homes.map(({ building }) => [building.id, Math.ceil(DEMAND_RATIO * building.residents)]));
   const jobsByShop = new Map<string, number>(access.shops.map(({ building, definition, access }) => [building.id, access ? definition.jobs : 0]));
   const demand = [...demandByHome.values()].reduce((sum, value) => sum + value, 0);
@@ -96,6 +109,7 @@ export function allocateJobs(access: Access, network: CityIndex['network']) {
     const needed = demandByHome.get(homeId)!, available = jobsByShop.get(shopId)!;
     const count = Math.min(needed, available);
     if (count === 0) continue;
+    journeys.push(journey(home,to,path,count));
     demandByHome.set(homeId, needed - count);
     jobsByShop.set(shopId, available - count);
     employed += count;
@@ -120,6 +134,6 @@ export function allocateJobs(access: Access, network: CityIndex['network']) {
   const shops = new Map(access.shops.map(({ building, definition, access }) => [building.id, {
     jobs: access ? definition.jobs : 0, filled: access ? definition.jobs - jobsByShop.get(building.id)! : 0,
   }]));
-  return { jobs, demand, employed, gap: demand - employed, averageDistance: employed ? distanceSum / employed : null,
+  return { journeys, jobs, demand, employed, gap: demand - employed, averageDistance: employed ? distanceSum / employed : null,
     unfilledByHome: demandByHome, shops, traffic, peakByBridge };
 }
