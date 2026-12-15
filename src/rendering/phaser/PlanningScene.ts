@@ -144,6 +144,13 @@ export class PlanningScene extends Phaser.Scene {
       const oldTown = new URLSearchParams(window.location.search).get('view') === 'oldtown';
       this.visitDistrict(oldTown ? DISTRICTS[0].center : D3_REGION.center);
       if (oldTown) this.stepZoom(1.65);
+      if(new URLSearchParams(location.search).get('lab')==='atlas'){
+        this.visitDistrict({x:10,y:13});
+        this.stepZoom(1.6);
+      }
+      if(this.world.id.startsWith('field-studio-')){
+        this.visitDistrict({x:expedition?.id==='plain'||expedition?.id==='snow'?12:18,y:20});
+      }
     }
   }
 
@@ -530,6 +537,23 @@ export class PlanningScene extends Phaser.Scene {
         const dx = q.x - p.x, dy = q.y - p.y;
         this.outlines.lineBetween(p.x + dx * t, p.y + dy * t, p.x + dx * (t + 0.14), p.y + dy * (t + 0.14));
       }
+    }
+  }
+
+  private guidance?: Phaser.GameObjects.Graphics;
+  showPlan(cells:readonly Cell[],color=0xffc149) {
+    if(!this.outlines) return;
+    const g=this.guidance??=this.add.graphics().setDepth(9870);
+    g.clear();
+    for(const c of cells){
+      const corners=tileCorners(c);
+      g.fillStyle(color,.35).fillPoints(corners,true);
+      g.lineStyle(2,color,1).strokePoints(corners,true);
+    }
+    if(cells.length){
+      const p=tileCenter(cells[0]);
+      g.lineStyle(3,0xffffff,1).strokeCircle(p.x,p.y,10);
+      g.fillStyle(color,1).fillCircle(p.x,p.y,6);
     }
   }
 

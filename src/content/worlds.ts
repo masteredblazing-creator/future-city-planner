@@ -75,8 +75,26 @@ export const WORLDS = {
 import { FIELD_SIZE, selectField, type Level } from './expedition.ts';
 
 // Only invoked at bootstrap in the dedicated spatial document, before loading its save.
-export function startExpedition(level:Level) {
+export function startExpedition(level:Level, studio=false) {
   selectField(level);
+  if(studio){
+    const block=(kind:Building['kind'],x:number,y:number,residents=0):Building=>({
+      ...seed('site-'+x+'-'+y,kind,x,y,y>20?2:0,residents),
+      ...(kind.startsWith('home')?{}:{expanded:true as const}),
+    });
+    const school=block('school_local',10,21), shop=block('shop_local',12,18);
+    const home=block('home_row',10,19,20);
+    const east=block('home_row',24,19,20);
+    const sites={
+      plain:[school,shop,home,block('park_local',6,21)],
+      ridge:[school,shop,block('home_row',14,19,20),east],
+      snow:[school,block('shop_local',11,18),block('home_row',7,19,20),block('home_row',15,19,20),block('park_local',14,21)],
+      rain:[school,shop,home,east,block('school_local',24,21),block('shop_local',26,18)],
+    };
+    WORLDS.free={id:'field-studio-'+level.id,name:level.name,size:FIELD_SIZE,budget:120,day:0,sites:freeSites,
+      buildings:sites[level.id],roads:[...row(20,6,16),...row(20,21,33)].map(c=>({...c,locked:true,paid:0}))};
+    return;
+  }
   WORLDS.free = {
     id:'field-v1-'+level.id, name:level.name, size:FIELD_SIZE, budget:240, day:0, sites:freeSites,
     buildings:[seed('village','home_row',10,19,0,10),

@@ -18,6 +18,7 @@ import { assessCity } from '../domain/simulation.ts';
 import { LayerExplanation, StudyPanel } from './StudyPanel.tsx';
 import { LandUsePanel } from './LandUsePanel.tsx';
 
+import { inStudio, StudioControls, StudioScore } from './Studio.tsx';
 type WorkbenchTool = Tool | 'browse';
 const tools: { id: WorkbenchTool; name: string; icon: IconName; cost?: number }[] = [
   { id: 'select', name: '地图选择', icon: 'select' },
@@ -266,6 +267,7 @@ export function Workbench({ session, switchMode, artTrial }: {
   const state = useSyncExternalStore(session.subscribe, session.get);
   const free = state.city.mode === 'free';
   const world = state.index.world;
+  const studio=inStudio(state);
   const frame = useRef<HTMLDivElement>(null);
   const surround = useRef<HTMLCanvasElement>(null);
   const scene = useRef<PlanningScene>(null);
@@ -330,7 +332,7 @@ export function Workbench({ session, switchMode, artTrial }: {
     : state.tool === 'demolish' ? '点击待拆除的建筑或道路'
     : '点击建造 · R 旋转预览';
   const toolStatus = state.tool === 'bridge' && feedback.tone === 'valid' ? toolHint : state.notice || toolHint;
-  return <div className="workbench" ref={frame} onPointerMove={(event) => {
+  return <div className={studio?'workbench studio-work':'workbench'} ref={frame} onPointerMove={(event) => {
     if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
@@ -343,15 +345,15 @@ export function Workbench({ session, switchMode, artTrial }: {
     <header className="topbar">
       <div className="brand">
         <span className="brand-mark"><Icon name="logo" size={26} /></span>
-        <div><p>{isPreview ? '开发试玩' : '城市规划师'}</p><h1>未来之城</h1></div>
+        <div><p>{studio||document.body.dataset.explore==='true'?'城市规划师':isPreview ? '开发试玩' : '城市规划师'}</p><h1>未来之城</h1></div>
       </div>
       <nav className="mode-switch" aria-label="游戏模式">
-        {expedition ? <a href="./">返回首页</a> : artTrial ? <button type="button" aria-pressed="true" onClick={() => scene.current?.visitDistrict(D3_REGION.center)}>{state.city.spatial ? 'D3.2 空间规划试验' : 'D3 市心滨河测试区'}</button> : <>
+        {document.body.dataset.explore==='true'?<a href="?lab=atlas">← 返回地图册</a>:studio ? <><a href="?lab=atlas">地图册</a><button onClick={()=>setReview('round')}>实验报告</button></> : expedition ? <a href="./">返回首页</a> : artTrial ? <button type="button" aria-pressed="true" onClick={() => scene.current?.visitDistrict(D3_REGION.center)}>{state.city.spatial ? 'D3.2 空间规划试验' : 'D3 市心滨河测试区'}</button> : <>
           <button type="button" aria-pressed={!free} onClick={() => switchMode?.('challenge')}>首关挑战</button>
           <button type="button" aria-pressed={free} onClick={() => switchMode?.('free')}>自由规划</button>
           {import.meta.env.MODE === 'pages' && <a href="./spatial-d32.html">空间规划</a>}
         </>}
-        {(expedition || import.meta.env.MODE==='pages' || import.meta.env.DEV) && <FieldMenu state={state}/>}
+        {!studio && document.body.dataset.explore!=='true' && (expedition || import.meta.env.MODE==='pages' || import.meta.env.DEV) && <FieldMenu state={state}/>}
       </nav>
       <div className="resources">
         <div className={`resource budget ${state.city.budget < ROAD_COST ? 'low-budget' : ''}`}><span className="resource-icon"><Icon name="money" /></span>
@@ -393,6 +395,8 @@ export function Workbench({ session, switchMode, artTrial }: {
 
       <section className="map-stage" aria-label={world.name} data-tool={state.tool}>
         <MapCanvas surround={surround} session={session} controller={scene} feedback={setFeedback} layer={layer} artTrial={artTrial} />
+        {studio && <StudioControls session={session} state={state} scene={scene} surround={surround} choose={choose}
+          report={review==='round'} close={()=>setReview(null)}/>}
         <div className="map-title">
           <span className="map-icon"><Icon name="map" size={21}/></span>
           <div><p>规划场地 <span>·</span> {world.size} × {world.size} 格</p><h2>{world.name}</h2></div>
@@ -433,7 +437,7 @@ export function Workbench({ session, switchMode, artTrial }: {
         </div>
         <InspectorSwitch analysis={analysis} change={setAnalysis} />
         <div className="inspector-content" key={state.selection ? key(state.selection) : active.id}>
-          {!state.selection && <Objectives state={state}/>}
+          {!state.selection && (studio ? !analysis && <StudioScore state={state}/> : <Objectives state={state}/>)}
           {showStudy && <StudyPanel state={state} layer={layer} change={toggleLayer} />}
           {analysis ? <>{state.city.spatial && <LandUsePanel state={state} />}<CityPanel state={state} report={() => setReview('evaluation')} submit={() => {
             if (session.submitPlan()) setReview('evaluation');
@@ -463,7 +467,7 @@ export function Workbench({ session, switchMode, artTrial }: {
           choose('select');
           session.advanceDay();
           setReview('round');
-          setAnalysis(true);
+          setAnalysis(!studio);
         }}><svg aria-hidden="true" width="11" height="12" viewBox="0 0 11 12"><path fill="currentColor" d="M1 1Q1 0 2 .5L10 5.2Q11 6 10 6.8L2 11.5Q1 12 1 11Z"/></svg>运行一天</button>
         {state.city.previousResidents && <button type="button" className="secondary-action last-round" onClick={() => setReview('round')}>回合报告</button>}
         <button type="button" className="secondary-action" onClick={() => setReview('restart')}>重开<span className="restart-suffix">{free ? '规划' : '首关'}</span></button>
@@ -476,6 +480,6 @@ export function Workbench({ session, switchMode, artTrial }: {
         <button className="icon-button fullscreen-button" onClick={toggleFullscreen} aria-label={fullscreen ? '退出全屏' : '全屏'} aria-pressed={fullscreen}><Icon name="fullscreen" size={17}/></button>
       </div>
     </footer>
-    <CityReview state={state} mode={review} close={() => setReview(null)} restart={session.restart} />
+    <CityReview state={state} mode={studio && review==='round'?null:review} close={() => setReview(null)} restart={session.restart} />
   </div>;
 }

@@ -9,8 +9,22 @@ import './glass.css';
 import { browserStorage } from './persistence/browser.ts';
 import { startExpedition } from './content/worlds.ts';
 import { levels } from './content/expedition.ts';
-const requested = new URLSearchParams(location.search).get('campaign');
+import { Atlas } from './ui/Atlas.tsx';
+const lab=new URLSearchParams(location.search).get('lab') ?? (document.documentElement.hasAttribute('data-atlas')?'atlas':null);
+const atlas=lab==='atlas';
+const requested = lab ?? new URLSearchParams(location.search).get('campaign');
 const field = levels.find(level=>level.id===requested);
-if (field) startExpedition(field);
-const session = createSession(browserStorage(), 'free', true);
-createRoot(document.getElementById('root')!).render(<Workbench session={session} artTrial={{architecture,spatialArchitecture}} />);
+if (field) startExpedition(field,!!lab);
+const store=browserStorage();
+const sandbox=lab==='free'&&store?{
+  getItem:(k:string)=>store.getItem('sandbox:'+k),
+  setItem:(k:string,v:string)=>store.setItem('sandbox:'+k,v)
+}:store;
+const session = createSession(atlas?undefined:sandbox, 'free', true);
+if(atlas){
+  session.commit({type:'bridge',cell:{x:18,y:8}});
+  session.commit({type:'bridge',cell:{x:18,y:20}});
+}
+if(lab==='free')document.body.dataset.explore='true';
+if(lab) document.title='未来之城 · '+(field?.name??'城市规划实验室');
+createRoot(document.getElementById('root')!).render(atlas?<Atlas session={session} art={{architecture,spatialArchitecture}}/>:<Workbench session={session} artTrial={{architecture,spatialArchitecture}} />);

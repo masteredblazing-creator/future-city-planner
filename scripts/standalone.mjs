@@ -24,4 +24,7 @@ const standalone = index
   .replace(scriptTag, () => `<script type="module">\n${script.replace(/<\/script/gi, '<\\/script')}\n</script>`)
   .replace(styleTag, () => `<style>\n${style}\n</style>`);
 await writeFile(new URL(target.output, directory), standalone, 'utf8');
+if (process.argv[2] === 'spatial-d32') {
+  await writeFile(new URL('Future-City.html',directory), standalone.replace('<html','<html data-atlas'), 'utf8');
+}
 console.log(`Standalone build: ${target.directory}${target.output}`);

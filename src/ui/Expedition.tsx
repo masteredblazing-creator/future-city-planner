@@ -43,6 +43,7 @@ export function FieldMenu({state}:{state:SessionState}) {
           {expedition.id==='snow'?'飘雪动效':'降雨与水面涟漪'}
         </label>}
       {expedition && <Objectives state={state}/>}
+      <p><a href="./spatial-d32.html?lab=atlas" style={{color:'#125e4d',fontWeight:700}}>进入城市规划实验室　→</a></p>
       <p>任选一地，连续 3 天达标即可获得勋章。各关独立保存，重开保留最高星级。</p>
       <div className="field-grid">{levels.map((level,i)=>
         <a href={'./spatial-d32.html?campaign='+level.id} key={level.id}>

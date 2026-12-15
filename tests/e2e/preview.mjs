@@ -64,4 +64,24 @@ try {
   }
   console.log('Riverfront glass, background tracking and overview OK');
   assert.deepEqual(faults,[]);
+  if (routed) {
+    await import('./studio.mjs');
+    const {studioKit}=await import('../../scripts/studio-kit.mjs');
+    await studioKit(browser);
+  } else {
+    await page.goto(preview+'spatial-d32.html?lab=atlas');
+    await page.locator('.atlas-cards a').nth(1).click();
+    await page.locator('.map-canvas canvas').waitFor();
+    await page.getByRole('button',{name:'跟着建第一步'}).click();
+    await page.getByRole('button',{name:'确认建造'}).click();
+    await page.getByTestId('budget').filter({hasText:'86'}).waitFor();
+    await page.getByRole('button',{name:'实验报告'}).click();
+    await page.locator('dialog[open] table').getByText('50%',{exact:true}).first().waitFor();
+    for(const [asset,prefix] of [['Guide.pdf','%PDF'],['Future-City.zip','PK']]){
+      const response=await page.request.get(preview+asset);
+      assert.equal(response.status(),200);
+      assert.equal((await response.body()).subarray(0,prefix.length).toString(),prefix);
+    }
+    assert.deepEqual(faults,[]);
+  }
 } finally { await browser.close(); }
